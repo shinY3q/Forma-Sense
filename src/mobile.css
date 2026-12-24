@@ -106,6 +106,7 @@ html.mob{font-size:clamp(90%,4.1026vw,110%);background:#000;overflow-x:clip;-web
 .m-final .m-lead{margin-top:.8rem}.m-final .m-btn{margin-top:1.75rem}.m-final .m-text{margin-top:.7rem}
 .m-final,.m-foot{will-change:transform} /* їх зсувають відповіді вище */
 .m-foot{position:relative;z-index:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;padding-bottom:calc(1.1rem + env(safe-area-inset-bottom));font-size:.8125rem;color:#98989e}.m-by{display:flex;align-items:center;justify-content:center;gap:.8rem;flex:0 0 100%;margin-top:.9rem;padding-top:1.25rem;border-top:1px solid rgba(255,255,255,.13)}.m-by small{font-size:.8125rem;color:#8f8f95}.m-by img{display:block;height:1.75rem;width:auto}
+.m-by a{padding:0 .3rem;margin:0 -.3rem;transition:opacity .2s}.m-by a:active{opacity:.55}
 .m-foot a{display:flex;align-items:center;gap:.7rem;min-height:44px;font-size:.9rem;font-weight:500;color:#e9e9ec}
 
 /* панелі: одне вікно на всі розділи, зміст змінюється на ходу */

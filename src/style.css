@@ -146,7 +146,7 @@ h1{font-size:5.2rem;margin:1.2rem 0 1.4rem -.25rem;white-space:nowrap;line-heigh
 .pn{font-size:1.2rem;font-weight:500;white-space:nowrap}.plan strong{font-size:2.55rem;font-weight:600;letter-spacing:-.04em;line-height:1.15;white-space:nowrap}.plan.on strong{font-size:4.2rem}.plan strong{transition:font-size .6s cubic-bezier(.2,.8,.2,1)}
 .pd{font-size:1.06rem;line-height:1.35;height:0;opacity:0;width:15rem;transition:height .5s cubic-bezier(.2,.8,.2,1),opacity .3s}.plan.on .pd{height:4.500rem;opacity:1;margin-top:.500rem;transition-delay:0s,.2s}
 .final{text-align:center}.final h2{position:absolute;left:0;right:0;top:calc(var(--t) + 28.300rem);font-size:5.200rem}.final .cta{position:absolute;left:0;right:0;top:calc(var(--t) + 36.200rem);justify-content:center}.final .note{position:absolute;left:0;right:0;top:calc(var(--t) + 41rem);color:#d0d0d0}
-.final .facts{padding:0 3rem}.facts .by{gap:1.1rem}.by small{font-size:1rem;letter-spacing:.01em;color:#98989c}.by img{display:block;height:2.15rem;width:auto}
+.final .facts{padding:0 3rem}.facts .by{gap:1.1rem}.by small{font-size:1rem;letter-spacing:.01em;color:#98989c}.by img{display:block;height:2.15rem;width:auto}.by a{pointer-events:auto;margin:-.7rem;padding:.7rem;border-radius:.7rem;opacity:.82;transition:opacity .3s}.by a:hover{opacity:1}
 .final .facts:before{content:'';position:absolute;z-index:-1;inset:-5rem calc(var(--m)*-1) 0;background:linear-gradient(transparent,rgba(5,5,5,.88) 55%)}
 
 /* Лінії вікон, які нахиляються у 3D. Лінія рівно в 1 px під кутом то яскрава, то тьмяна і рябить під час руху,
