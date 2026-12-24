@@ -1,4 +1,5 @@
-// Телефон і комп'ютер мають окремі сценарії, а 3D-сцена, документ і пошук у них спільні
+// Телефон і комп'ютер мають окремі сторінки, а документ, пошук, тарифи й 3D-моделі у них спільні
 const mob = document.documentElement.classList.contains('mob')
-window.MOB.addEventListener('change', () => location.reload())
+// На сенсорному екрані поворот не перезавантажує мобільну сторінку: результат і вибір лишаються на місці
+window.MOB.addEventListener('change', () => { if (!(mob && matchMedia('(pointer:coarse)').matches)) location.reload() })
 if (mob) import('./mobile.js'); else import('./main.js')

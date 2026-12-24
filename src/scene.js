@@ -129,8 +129,8 @@ export async function createScene(canvas, anchors, mob = null) {
   const px = (x, y) => [(x - W / 2) * PXW, (H / 2 - y) * PXW]
   const A = { wave: null, view: null }
   function resize() {
-    W = innerWidth; H = mob ? mob.height() : innerHeight; renderer.setPixelRatio(ratio); renderer.setSize(W, H, false)
-    const cs = getComputedStyle(document.documentElement), rem = parseFloat(cs.fontSize), m = document.querySelector('.nav').offsetLeft
+    W = mob ? mob.width() : innerWidth; H = mob ? mob.height() : innerHeight; renderer.setPixelRatio(ratio); renderer.setSize(W, H, false)
+    const cs = getComputedStyle(document.documentElement), rem = parseFloat(cs.fontSize), m = mob ? 0 : document.querySelector('.nav').offsetLeft
     PXW = 5.984 / 945 * 16 / rem; cam.fov = THREE.MathUtils.radToDeg(2 * Math.atan(H * PXW / 24)); cam.aspect = W / H; cam.updateProjectionMatrix()
     SH = Math.max(0, W / 2 - m - 41.25 * rem) * PXW * 0.7
     if (mob) mob.measure({ px, PXW, half, W, H }); else { A.wave = anchors.wave(); A.view = anchors.view() }
@@ -238,5 +238,10 @@ export async function createScene(canvas, anchors, mob = null) {
   // якщо відеокарта не встигає, роздільність 3D плавно знижується
   let slow = 0, seen = 0
   const adapt = (ms) => { if (document.hidden || hidden || ++seen < 90) return; slow = slow * 0.95 + (ms > 21 ? 1 : 0) * 0.05; if (slow > 0.6 && ratio > 1) { ratio = Math.max(1, ratio - 0.5); slow = 0; seen = 0; renderer.setPixelRatio(ratio); renderer.setSize(W, H, false) } }
-  return { render, resize, project, adapt, sheets, get ratio() { return ratio }, info: renderer.info }
+  // сцена на телефоні закривається: пам'ять відеокарти звільняється повністю
+  const dispose = () => {
+    scene.traverse((o) => { o.geometry?.dispose(); for (const m of [o.material].flat()) if (m) { for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); m.dispose() } })
+    sheets.forEach((s) => s.u.uTex.value.dispose()); scene.environment?.dispose(); key.shadow.map?.dispose(); renderer.dispose(); renderer.forceContextLoss()
+  }
+  return { render, resize, project, adapt, dispose, sheets, get ratio() { return ratio }, info: renderer.info }
 }

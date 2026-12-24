@@ -7,12 +7,16 @@ import { initHero, drawHeroWave } from './hero.js'
 import { initDemo } from './demo.js'
 import { planLight } from './light.js'
 import { initVoice } from './voice.js'
+import { planFromQuery, planById, isHandoff } from './plans.js'
+import { track } from './track.js'
 
 gsap.registerPlugin(ScrollTrigger, SplitText)
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)]
 history.scrollRestoration = 'manual'
 const END = 10.85
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+// посилання з телефона: ?from=mobile&plan=7d#pricing. Без дійсного плану сайт відкривається як завжди
+const linked = planFromQuery(location.search), PRICE = 9.6
 
 const bar = $('.loader i')
 await Promise.all([400, 500, 600].map((w) => document.fonts.load(`${w} 20px "Onest Variable"`, 'Яїє Aa1')))
@@ -24,7 +28,23 @@ const world = await createScene($('#gl'), { wave: () => box($('#heroWave')), vie
 const lenis = new Lenis({ lerp: calm ? 1 : 0.075, wheelMultiplier: 0.9, autoRaf: false })
 lenis.on('scroll', ScrollTrigger.update)
 lenis.stop()
-const goTo = (t, dur) => { const cur = scrollY / innerHeight, d = Math.abs(t - cur); lenis.scrollTo(t * innerHeight, { duration: calm ? 0 : dur ?? gsap.utils.clamp(0.9, 3.2, 0.7 + d * 0.38), easing: (x) => x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2 }) }
+const glide = (t, dur) => { const cur = scrollY / innerHeight, d = Math.abs(t - cur); lenis.scrollTo(t * innerHeight, { duration: calm ? 0 : dur ?? gsap.utils.clamp(0.9, 3.2, 0.7 + d * 0.38), easing: (x) => x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2 }) }
+// миттєво стати на позицію t без проходження сцен
+const jump = (t) => { const y = rail0.start + (rail0.end - rail0.start) * t / END; scrollTo(0, y); lenis.resize(); lenis.scrollTo(y, { immediate: true, force: true }); pos = t; T.time(t) }
+// Навігація до далекого розділу: риски логотипа закривають екран, під ними сторінка стає на місце, і розділ проявляється власною появою.
+// Сусідній крок просто догортається.
+let trip = null
+const goTo = (t) => {
+  if (trip) { if (!trip.landed) trip.t = t; return }
+  if (Math.abs(t - pos) < 0.9) return glide(t)
+  if (calm) return jump(t)
+  const bars = $$('.wipe i'); trip = { t, landed: false }; lenis.stop()
+  gsap.timeline({ onComplete: () => { gsap.set('.wipe', { visibility: 'hidden' }); trip = null } })
+    .set('.wipe', { visibility: 'visible' }).fromTo(bars, { x: '118vw' }, { x: 0, duration: 0.5, stagger: 0.055, ease: 'power3.inOut' }, 0)
+    .call(() => { trip.landed = true; jump(trip.t + (trip.t ? -0.2 : 0.12)) }).to({}, { duration: 0.09 }) // кадр нового місця готується під рисками
+    .call(() => { lenis.start(); lenis.scrollTo(trip.t * innerHeight, { duration: 1.15, easing: (x) => 1 - (1 - x) ** 3 }) })
+    .to(bars, { x: '-118vw', duration: 0.62, stagger: 0.055, ease: 'power3.inOut' })
+}
 $$('[data-go]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); goTo(+a.dataset.go) }))
 let toastT; const toast = (s) => { const t = $('#toast'); t.textContent = s; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3200) }
 $$('[data-soon]').forEach((b) => b.addEventListener('click', () => toast(b.dataset.soon)))
@@ -126,6 +146,7 @@ T.to('#compare .stage', { autoAlpha: 0, y: -90, duration: 0.24, ease: 'power1.in
 // 6. Тарифи і фінал
 T.fromTo('#v2', { autoAlpha: 0, yPercent: 26 }, { autoAlpha: 0.75, yPercent: 0, duration: 0.6, ease: 'power2.out' }, 8.9)
 head('.price-head .split', 9.12, 9.94)
+if (linked) { show('#handoff', 9.2); hide('#handoff', 9.94) } else $('#handoff').hidden = true
 T.fromTo('.plan', { yPercent: 130 }, { yPercent: 0, duration: 0.3, stagger: 0.045, ease: 'power3.out' }, 9.04)
   .to('.plan', { yPercent: 150, duration: 0.24, stagger: { each: 0.03, from: 'end' }, ease: 'power2.in' }, 9.92)
   .set('.price-wrap', { autoAlpha: 0 }, 10.3)
@@ -145,8 +166,14 @@ setInterval(() => {
 }, 4200)
 
 // ---------- тарифи
-const plans = $$('.plan'); const pick = (p) => plans.forEach((x) => { x.classList.toggle('on', x === p); x.setAttribute('aria-pressed', x === p) })
-plans.forEach((p) => { p.addEventListener('pointerenter', () => pick(p)); p.addEventListener('focus', () => pick(p)); p.addEventListener('click', () => { pick(p); goTo(END) }) }); pick(plans[0])
+const plans = $$('.plan'); const pick = (p) => {
+  plans.forEach((x) => { x.classList.toggle('on', x === p); x.setAttribute('aria-pressed', x === p) })
+  if (linked) { const q = planById(p.dataset.plan); $('#handoff b').textContent = `${q.name} · ${q.price}` }
+}
+// за посиланням картка може опинитися під нерухомим курсором: вибір змінює лише справжній рух миші
+let moved = !linked, at0 = null
+if (linked) addEventListener('pointermove', (e) => { if (!at0) at0 = [e.screenX, e.screenY]; else if (Math.hypot(e.screenX - at0[0], e.screenY - at0[1]) > 4) moved = true }, { capture: true })
+plans.forEach((p) => { p.addEventListener('pointerenter', () => { if (moved) pick(p) }); p.addEventListener('focus', () => pick(p)); p.addEventListener('click', () => { pick(p); glide(END) }) }); pick(plans.find((p) => p.dataset.plan === linked?.id) || plans[0])
 const shine = planLight(plans)
 
 // ---------- справжній мікрофон
@@ -187,6 +214,10 @@ T.time(0); await new Promise((r) => requestAnimationFrame(r))
 const full = bar.animate([{ transform: getComputedStyle(bar).transform }, { transform: 'scaleX(1)' }], { duration: calm ? 1 : 520, easing: 'cubic-bezier(.35,0,.15,1)', fill: 'forwards' })
 await Promise.race([full.finished, new Promise((r) => setTimeout(r, 900))])
 document.body.classList.remove('loading'); scrollTo(0, 0); ScrollTrigger.refresh()
+if (linked) { // одразу до тарифів, ще під заставкою: проміжні сцени не показуються
+  jump(PRICE)
+  if (isHandoff(location.search)) track('desktop_handoff_open', { plan: linked.id })
+}
 gsap.timeline({ onComplete: () => $('.loader').remove() })
   .to('.loader svg', { scale: 0.7, autoAlpha: 0, duration: 0.45, ease: 'power2.in' }, 0.15).to(bar, { autoAlpha: 0, duration: 0.2 }, 0.15)
   .to('.loader', { autoAlpha: 0, duration: 0.5 }, 0.55)
