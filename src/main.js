@@ -59,6 +59,18 @@ const follow = (dt) => {
   if (calm || Math.abs(d) < 0.00004) { if (pos === goal) return; pos = goal } else pos += d * (1 - Math.exp(-dt * 8.5))
   T.time(pos)
 }
+// Смуга прогресу: при прокрутці показує позицію, а під час переходу рушає одразу з кліком і м'яко доїжджає до нового місця
+const prog = $('#prog'); let far = false, bar0 = -1, vel = 0, soft = 0
+const progress = (dt) => {
+  let v = pos
+  if (trip) { far = true; soft = 0.36 } else if (far) soft = Math.max(0.05, soft - dt * 0.5)
+  if (far && dt) { // пружина без перельоту: плавний початок, плавний кінець, ціль можна змінити на ходу
+    const goal = trip ? trip.t : pos, w = 2 / soft, x = w * dt, k = 1 / (1 + x + 0.48 * x * x + 0.235 * x ** 3), d = bar0 - goal, q = (vel + w * d) * dt
+    vel = (vel - w * q) * k; v = goal + (d + q) * k
+    if (!trip && Math.abs(v - pos) < 0.003) { far = false; vel = 0; v = pos }
+  } else if (far) v = bar0
+  if (v !== bar0) { bar0 = v; prog.style.transform = `scaleX(${gsap.utils.clamp(0, 1, v / END)})` }
+}
 const splits = new Map($$('.split').map((h) => [h, new SplitText(h, { type: 'lines', mask: 'lines' }).lines]))
 const head = (h, tin, tout, d = 0.2) => {
   const l = splits.get(typeof h === 'string' ? $(h) : h)
@@ -100,7 +112,9 @@ T.to(S.mic, { ex: 0, duration: 0.34, ease: 'sine.inOut' }, 2.34)
   .to(S, { waveDim: 1, clear: 0, duration: 0.2 }, 2.4)
 // хвиля обертається і стає сторінками
   .to(S, { f: 2, duration: 0.42, ease: 'power1.inOut' }, 2.52)
-head('.reveal', 2.5, 2.84, 0.16)
+head('.reveal', 2.5, null, 0.16)
+// заголовок цілим заїжджає за сторінки: у цей час 3D-сцена лежить над текстом
+T.to('.reveal', { yPercent: -270, duration: 0.24, ease: 'sine.in' }, 2.79).set('.reveal', { autoAlpha: 0 }, 3.03)
 
 // 3. Як це працює
 const steps = $$('.step'), at = [3.12, 3.72, 4.36, 4.98, 5.72], rail = $$('.rail li')
@@ -156,7 +170,7 @@ T.fromTo('.plan', { yPercent: 130 }, { yPercent: 0, duration: 0.3, stagger: 0.04
   .to('#v2', { scale: 1.12, autoAlpha: 1, duration: 0.6 }, 10.0)
 head('.final .split', 10.36, null, 0.26)
 show('.final .cta', 10.5, 0.18); show('.final .note', 10.56, 0.18); show('.final .facts', 10.52, 0.2, 60)
-T.fromTo('#prog', { scaleX: 0 }, { scaleX: 1, duration: END }, 0).fromTo('.nav', { '--sh': 0 }, { '--sh': 1, duration: 0.3 }, 0.4)
+T.fromTo('.nav', { '--sh': 0 }, { '--sh': 1, duration: 0.3 }, 0.4)
 T.set({}, {}, END)
 
 // ---------- живе порівняння: вигадані відповіді щоразу інші
@@ -193,7 +207,7 @@ let last = document.timeline.currentTime
 gsap.ticker.add(() => {
   // час саме цього кадру: Date.now() у тикері плаває на кілька мілісекунд, і рух тремтить
   const stamp = document.timeline.currentTime, ms = Math.max(0, stamp - last), t = stamp / 1000; last = stamp
-  const dt = Math.min(ms / 1000, 0.1); lenis.raf(stamp); follow(dt); const n = now()
+  const dt = Math.min(ms / 1000, 0.1); lenis.raf(stamp); follow(dt); progress(dt); const n = now()
   S.mx += (px - S.mx) * Math.min(1, dt * 5); S.my += (py - S.my) * Math.min(1, dt * 5); level(dt)
   if (n < 0.6) { hero.style.transform = `rotateY(${S.mx * 5 - n * 26}deg) rotateX(${S.my * 4}deg)`; drawHeroWave(t) }
   play(v1, n < 0.75); play(v2, n > 8.85)
@@ -203,7 +217,7 @@ gsap.ticker.add(() => {
   if (n > 7.5) { if (C.paused() || C.reversed()) n > 9.2 ? C.progress(1).pause().timeScale(1) : C.play() } else if (n < 7.44 && C.progress() > 0) C.progress(0).pause()
   if (n > 8.9 && n < 10.32) shine(t, dt, calm)
   world.adapt(ms)
-  gl.style.zIndex = (n > 6.42 && n < 6.95) || (n > 7.1 && n < 7.88) ? 3 : 1 // над вікном: політ сторінки 8 і риски логотипа
+  gl.style.zIndex = (n > 2.77 && n < 3.05) || (n > 6.42 && n < 6.95) || (n > 7.1 && n < 7.88) ? 3 : 1 // над заголовком «Ця хвиля…»; над вікном: політ сторінки 8 і риски логотипа
   world.render(t, dt)
 })
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { world.resize(); demo.resize(); ScrollTrigger.refresh() }, 120) })

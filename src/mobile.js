@@ -1,89 +1,116 @@
-// Мобільна сторінка: звичайна прокрутка, без Three.js і GSAP. Анімація довантажується лише за натисканням
+// Мобільна сторінка: звичайна прокрутка, без Three.js і GSAP. Моделі показано готовими кадрами й короткими відео
 import { restorePlan, savePlan, planById, handoffLink } from './plans.js'
-import { initMobileDemo } from './mobile-demo.js'
+import { createSheet } from './mobile-sheet.js'
+import { createDemo } from './mobile-demo.js'
+import { createSteps } from './mobile-steps.js'
+import { createWave, createEq } from './mobile-wave.js'
 import { track } from './track.js'
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)]
-initMobileDemo()
+const root = document.documentElement, calm = matchMedia('(prefers-reduced-motion: reduce)'), OUT = 'cubic-bezier(.22,1,.36,1)'
+if ((navigator.deviceMemory ?? 8) <= 3 || (navigator.hardwareConcurrency ?? 8) <= 4) root.classList.add('lite') // слабкий телефон: тло темніє без розмиття
 
-// ---------- меню
-const btn = $('#mMenuBtn'), menu = $('#mMenu')
-const setMenu = (on, back) => { menu.hidden = !on; btn.setAttribute('aria-expanded', on); if (back) btn.focus() }
-btn.onclick = () => setMenu(menu.hidden)
-menu.addEventListener('click', (e) => { if (e.target.closest('a')) setMenu(false) })
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) setMenu(false, true) })
-document.addEventListener('pointerdown', (e) => { if (!menu.hidden && !e.target.closest('.m-head')) setMenu(false) })
-menu.addEventListener('focusout', (e) => { if (e.relatedTarget && !e.relatedTarget.closest('.m-head')) setMenu(false) })
+// якщо перше відкриття панелі не встигає за екраном, розмиття вимикається до кінця візиту
+let rated = root.classList.contains('lite')
+const rate = () => {
+  if (rated || calm.matches) return; rated = true; const t = []; let n = 0
+  const f = (now) => { t.push(now); if (++n < 24) requestAnimationFrame(f); else { const d = t.slice(1).map((x, i) => x - t[i]).sort((a, b) => a - b); if (d[17] > 25) root.classList.add('lite') } }
+  requestAnimationFrame(f)
+}
+
+// ---------- рух у кадрі: усе, чого не видно, стоїть
+const wave = createWave($('#mWave')), eq = createEq($('#mEq')), seen = new Set(); let sheet
+const quiet = () => document.hidden || !!sheet?.name
+const film = (v) => { if (!v || calm.matches || navigator.connection?.saveData) return; if (!v.src) v.src = `./media/${v.dataset.film}.mp4`; v.play().catch(() => {}) } // без автовідтворення лишається перший кадр
+const sync = () => {
+  const q = quiet(); wave?.run(!q && seen.has('mScene')); eq.run(!document.hidden && sheet?.name === 'voice')
+  for (const v of $$('video')) { const on = !q && (v.closest('#mTrack') ? seen.has('mTrack') && v === steps.video : seen.has('mFinal')); if (on) film(v); else if (!v.paused) v.pause() }
+}
+const steps = createSteps(() => { if (sheet) sync() })
+const io = new IntersectionObserver((l) => { for (const e of l) e.isIntersecting ? seen.add(e.target.id) : seen.delete(e.target.id); sync() })
+document.addEventListener('visibilitychange', sync)
 
 // ---------- тарифи
-const form = $('#mPlans'); let plan = restorePlan()
-const paint = () => { const s = `${plan.name} · ${plan.price}`; $('#mSum').textContent = s; $('#mSheetPlan').textContent = s }
+const form = $('#mPlans'); let plan = restorePlan(), viewed = false
+const link = () => handoffLink(plan.id, new URL(import.meta.env.BASE_URL, location.href))
+const paint = () => { $('#mPlanNote').textContent = plan.short || plan.desc; $('#mChosen').textContent = `${plan.name} · ${plan.price}`; $('#mUrl').value = link() }
 form.elements.plan.value = plan.id; paint()
-form.addEventListener('change', () => { plan = planById(form.elements.plan.value); paint(); savePlan(plan.id); track('plan_select', { plan: plan.id }) })
+form.addEventListener('change', () => { plan = planById(form.elements.plan.value); paint(); if (!calm.matches) $('#mPlanNote').animate([{ opacity: 0 }, { opacity: 1 }], 300); savePlan(plan.id); track('plan_select', { plan: plan.id }) })
 form.addEventListener('submit', (e) => e.preventDefault())
-const seen = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { seen.disconnect(); track('pricing_view', { plan: plan.id }) } }, { threshold: 0.3 })
-seen.observe($('#mPlans fieldset'))
+
+// ---------- панелі
+sheet = createSheet({
+  onOpen: (id) => { sync(); rate(); if (id === 'save') tell(); if (id === 'plans' && !viewed) { viewed = true; track('pricing_view', { plan: plan.id }) } },
+  onClose: sync,
+})
+const demo = createDemo(sheet)
+$$('[data-sheet]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); sheet.open(b.dataset.sheet, b) }))
 
 // ---------- «Зберегти для ПК»
-const sheet = $('#mSheet'), stat = $('#mStat'), url = $('#mUrl'); let from = null
-const link = () => handoffLink(plan.id, new URL(import.meta.env.BASE_URL, location.href))
-const openSheet = (b) => {
-  from = b; stat.textContent = ''; url.hidden = true; url.value = link(); $('#mShare').hidden = !navigator.share
-  if (sheet.showModal) sheet.showModal(); else sheet.setAttribute('open', '')
-  history.pushState({ ...history.state, sheet: true }, '')
+const stat = $('#mStat'), url = $('#mUrl'), copy = $('#mCopy'); let done = 0
+const face = (ok) => { copy.querySelector('span').textContent = ok ? 'Посилання скопійовано' : 'Скопіювати посилання'; copy.querySelector('use').setAttribute('href', ok ? '#i-ok' : '#i-link') }
+const tell = (s) => { clearTimeout(done); face(false); stat.textContent = s || 'Тариф збережено в посиланні. Оплати немає.' }
+const manual = (s) => { tell(s); url.focus({ preventScroll: true }); url.select() }
+copy.onclick = async () => {
+  try { await navigator.clipboard.writeText(link()); tell('Посилання скопійовано. Відкрийте його на комп’ютері.'); face(true); done = setTimeout(() => face(false), 2400); track('copy_success', { plan: plan.id }) }
+  catch { manual('Браузер не дав скопіювати. Скопіюйте посилання вручну.') }
 }
-const shut = () => { if (!sheet.open) return; if (sheet.close) sheet.close(); else sheet.removeAttribute('open'); from?.focus({ preventScroll: true }) }
-const back = () => { if (history.state?.sheet) history.back(); else shut() } // хрестик і Escape йдуть тим самим шляхом, що й кнопка «Назад»
-$$('[data-save]').forEach((b) => { b.onclick = () => openSheet(b) })
-$('#mSheetX').onclick = back
-sheet.addEventListener('cancel', (e) => { e.preventDefault(); back() })
-sheet.addEventListener('close', () => { if (history.state?.sheet) history.back() })
-sheet.addEventListener('click', (e) => { if (e.target === sheet) back() })
-addEventListener('popstate', () => { if (!history.state?.sheet) shut() })
-if (history.state?.sheet) { const { sheet: _, ...rest } = history.state; history.replaceState(rest, '') } // перезавантаження з відкритою панеллю
+url.onclick = () => url.select()
+$('#mShare').hidden = !navigator.share
 $('#mShare').onclick = async () => {
-  stat.textContent = ''; track('share_open', { plan: plan.id })
+  track('share_open', { plan: plan.id })
   try { await navigator.share({ title: 'Forma Sense', text: `Forma Sense для Windows: ${plan.name}, ${plan.price}`, url: link() }) }
   catch (e) { if (e.name !== 'AbortError') manual('Не вдалося відкрити меню. Скопіюйте посилання.') } // закрите меню не є ні успіхом, ні помилкою
 }
-const manual = (s) => { stat.textContent = s; url.hidden = false; url.focus(); url.select() }
-$('#mCopy').onclick = async () => {
-  stat.textContent = ''
-  try { await navigator.clipboard.writeText(link()); stat.textContent = 'Посилання скопійовано.'; track('copy_success', { plan: plan.id }) }
-  catch { manual('Браузер не дав скопіювати. Виділіть посилання й скопіюйте вручну.') }
-}
-url.onclick = () => url.select()
 
-// ---------- анімація за бажанням
-const stage = $('#mStage'), play = $('#mPlay'), ctl = $('#mCtl'), note = $('#mStageNote'), poster = $('#mPoster'), pauseB = $('#mPause')
-const calm = matchMedia('(prefers-reduced-motion: reduce)'); let story = null, busy = false, still = poster.getAttribute('src')
-const steps = $$('#mSteps li'), step = (k) => steps.forEach((l, i) => l.classList.toggle('on', i === k))
-const icon = (on) => { pauseB.querySelector('use').setAttribute('href', on ? '#i-pause' : '#i-play'); pauseB.setAttribute('aria-label', on ? 'Пауза' : 'Продовжити') }
-const label = (s) => { play.querySelector('span').textContent = s }
-// без руху або без WebGL показується той самий фінал одним кадром
-const frame = (s) => { const last = poster.dataset.last; poster.src = last ? still : './media/page-poster.webp'; poster.alt = last ? 'Мікрофон Forma Sense з матового металу' : 'Сторінка 8 документа з виділеною відповіддю'; if (last) delete poster.dataset.last; else poster.dataset.last = 1; label(last ? 'Показати результат' : 'Показати мікрофон'); note.textContent = s || '' }
-const modeLabel = () => { if (!story && !busy && !poster.dataset.last) label(calm.matches ? 'Показати результат' : 'Переглянути анімацію') }
-modeLabel(); calm.addEventListener('change', modeLabel)
-const close = (focus) => {
-  busy = false; story?.dispose(); story = null; stage.classList.remove('run'); ctl.hidden = $('#mBar').hidden = true; play.hidden = false; step(-1); modeLabel(); if (focus) play.focus({ preventScroll: true })
-}
-let broken = false
-play.onclick = async () => {
-  if (busy) return
-  if (calm.matches || broken || poster.dataset.last) return frame()
-  busy = true; note.textContent = ''; label('Завантаження…'); play.setAttribute('aria-busy', 'true')
-  try {
-    const { createStory } = await import('./story.js')
-    const s = await createStory(stage, { step, bar: $('#mBar'), state: icon, lost: () => { broken = true; close(); frame('Анімація зупинилася. Ось її останній кадр.') } })
-    story = s; stage.classList.add('run'); play.hidden = true; ctl.hidden = $('#mBar').hidden = false; pauseB.focus({ preventScroll: true })
-    if (onScreen) s.play()
-  } catch (e) { console.warn('Анімація недоступна', e); broken = true; busy = false; close(); frame('Анімація недоступна на цьому пристрої. Ось її останній кадр.') }
-  busy = false; play.removeAttribute('aria-busy'); if (!story && !broken) modeLabel()
-}
-pauseB.onclick = () => story?.toggle(); $('#mAgain').onclick = () => story?.restart(); $('#mClose').onclick = () => close(true)
-let onScreen = true
-new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; if (!onScreen) story?.pause() }, { threshold: 0.15 }).observe(stage)
-document.addEventListener('visibilitychange', () => { if (document.hidden) story?.pause() })
-addEventListener('pagehide', () => story?.pause())
+// ---------- приклад на першому екрані
+const cases = $$('.m-case'), spin = $('#mSpin .ic'); let k = 0
+const mark = (c) => { if (!calm.matches) c.querySelector('mark').animate([{ backgroundSize: '0% 100%' }, { backgroundSize: '100% 100%' }], { duration: 700, delay: 280, easing: 'cubic-bezier(.3,.7,.2,1)', fill: 'backwards' }) }
+$('#mSpin').onclick = () => { k++; cases.forEach((c, i) => { const on = i === k % cases.length; c.classList.toggle('on', on); on ? c.removeAttribute('aria-hidden') : c.setAttribute('aria-hidden', true) }); spin.style.transform = `rotate(${k * 180}deg)`; mark(cases[k % cases.length]) }
+$('#mOwn').onclick = (e) => { demo.set(cases[k % cases.length].dataset.q); sheet.open('demo', e.currentTarget) }
+mark(cases[0])
 
-document.documentElement.dataset.ready = '1'
-if (import.meta.env.DEV) import('./track.js').then((m) => { window.__fsm = { log: m.log, get story() { return story }, link } })
+// ---------- переходи: за панеллю сторінка стає на місце одразу, далека ціль відкривається через згасання
+const main = $('#mMain')
+const show = (el) => el.querySelectorAll('.m-rv').forEach((r) => r.classList.add('in'))
+const leap = (el) => {
+  const y = Math.max(0, Math.min(el.offsetTop, root.scrollHeight - innerHeight)), far = Math.abs(y - scrollY) > innerHeight * 1.4
+  if (calm.matches || sheet.name) { scrollTo({ top: y, behavior: 'instant' }); show(el); return }
+  if (!far) return scrollTo({ top: y, behavior: 'smooth' })
+  main.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 170, easing: 'ease-out', fill: 'forwards' }).onfinish = (e) => { scrollTo({ top: y, behavior: 'instant' }); show(el); e.target.cancel(); main.animate([{ opacity: 0, transform: 'translate3d(0,18px,0)' }, { opacity: 1, transform: 'none' }], { duration: 620, easing: OUT }) }
+}
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[href^="#"]'); if (!a || a.dataset.sheet || e.defaultPrevented) return
+  const el = document.getElementById(a.hash.slice(1)); if (!el) return
+  e.preventDefault(); leap(el); if (sheet.name) sheet.close()
+})
+
+// ---------- часті запитання: блоки нижче з'їжджають цілими шарами, без перерахунку сторінки на кожному кадрі
+const list = $$('#mFaq details'), tail = [$('#mFinal'), $('#mFoot')]
+list.forEach((d, i) => {
+  d.classList.toggle('up', d.open); const text = d.querySelector('p'); let run = []
+  d.querySelector('summary').onclick = (e) => {
+    e.preventDefault(); const up = !d.classList.contains('up'), below = [...list.slice(i + 1), ...tail]; d.classList.toggle('up', up)
+    if (calm.matches) { d.open = up; return }
+    // перерваний рух продовжується з поточного місця
+    const from = run.length && d.open ? new DOMMatrix(getComputedStyle(below[0]).transform).m42 : 0, was = run.length > 0; run.forEach((a) => a.cancel()); d.open = true
+    const h = text.offsetHeight + parseFloat(getComputedStyle(text).marginTop), a = was ? from : up ? -h : 0, b = up ? 0 : -h, o = { duration: up ? 520 : 420, easing: OUT, fill: 'both' }
+    run = below.map((el) => el.animate([{ transform: `translate3d(0,${a}px,0)` }, { transform: `translate3d(0,${b}px,0)` }], o))
+    run.push(text.animate([{ opacity: up ? 0 : 1 }, { opacity: up ? 1 : 0 }], { duration: up ? 420 : 160, delay: up ? 90 : 0, fill: 'both' }), d.animate([{ clipPath: `inset(0 0 ${-a}px 0)` }, { clipPath: `inset(0 0 ${-b}px 0)` }], o))
+    const mine = run; run[0].onfinish = () => { if (mine !== run) return; d.open = up; mine.forEach((x) => x.cancel()); run = [] }
+  }
+})
+
+// ---------- поява блоків
+if (!calm.matches) {
+  const rv = new IntersectionObserver((l) => { let n = 0; for (const e of l) if (e.isIntersecting || e.boundingClientRect.top < 0) { e.target.style.setProperty('--i', n++); e.target.classList.add('in'); rv.unobserve(e.target); if (e.target.matches('.m-btn')) setTimeout(() => e.target.classList.add('done'), 1400) } }, { rootMargin: '0px 0px -2% 0px' })
+  $$('.m-rv').forEach((e) => rv.observe(e))
+}
+for (const id of ['mScene', 'mTrack', 'mFinal']) io.observe(document.getElementById(id))
+
+// ---------- адреса з якорем: тарифи, демо й мікрофон тепер у панелях
+const PANEL = { '#pricing': 'plans', '#demo': 'demo', '#voice': 'voice' }
+if (PANEL[location.hash]) sheet.open(PANEL[location.hash], $('.m-burger'))
+else if (location.hash.length > 1) { const el = document.getElementById(location.hash.slice(1)); if (el) requestAnimationFrame(() => { scrollTo({ top: el.offsetTop, behavior: 'instant' }); show(el) }) }
+
+root.dataset.ready = '1'
+if (import.meta.env.DEV) import('./track.js').then((m) => { window.__fsm = { log: m.log, link, sheet, steps, wave, demo } })

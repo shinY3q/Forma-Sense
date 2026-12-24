@@ -30,9 +30,14 @@
 <symbol id="i-ok" viewBox="0 0 28 28"><path d="M4 15l7 7L25 6"/></symbol>
 <symbol id="i-x" viewBox="0 0 28 28"><path d="M5 5l18 18M23 5L5 23"/></symbol>
 <symbol id="i-share" viewBox="0 0 28 28"><path d="M14 17V3M8.5 8L14 3l5.5 5M7 12H5v13h18V12h-2"/></symbol>
-<symbol id="i-pause" viewBox="0 0 28 28"><path d="M9 5v18M19 5v18"/></symbol>
-<symbol id="i-again" viewBox="0 0 28 28"><path d="M5 5v7h7M5.6 11.500a9.500 9.500 0 1 1-.9 6"/></symbol>
-<symbol id="i-warn" viewBox="0 0 28 28"><path d="M14 3L26 25H2zM14 11v7M14 21.500v.2"/></symbol>
+<symbol id="i-left" viewBox="0 0 28 28"><path d="M25 14H4M13 5l-9 9 9 9"/></symbol>
+<symbol id="i-fwd" viewBox="0 0 28 28"><path d="M10 5l9 9-9 9"/></symbol>
+<symbol id="i-pc" viewBox="0 0 28 28"><rect x="2" y="4" width="24" height="16.500" rx="3"/><path d="M14 20.500V25M8.500 25h11"/></symbol>
+<symbol id="i-layers" viewBox="0 0 28 28"><path d="M14 3l12 6-12 6L2 9zM2 14.500l12 6 12-6M2 20l12 6 12-6"/></symbol>
+<symbol id="i-info" viewBox="0 0 28 28"><circle cx="14" cy="14" r="12"/><path d="M14 13v7.500M14 8v.3"/></symbol>
+<symbol id="i-lens" viewBox="0 0 28 28"><circle cx="12" cy="12" r="9"/><path d="M18.700 18.700L26 26"/></symbol>
+<symbol id="i-spin" viewBox="0 0 28 28"><path d="M4 12.500A10.300 10.300 0 0 1 23 9l1.500 2M24.800 4.500V11h-6.500M24 15.500A10.300 10.300 0 0 1 5 19l-1.500-2M3.200 23.500V17h6.500"/></symbol>
+<symbol id="i-voice" viewBox="0 0 28 28"><path d="M2 12v4M7 8.500v11M12 3v22M17 8v12M22 5.500v17M27 11.500v5"/></symbol>
 </defs></svg>
 
 <!-- Комп'ютер і телефон мають окрему розмітку. У документ потрапляє лише потрібна, тому телефон не вантажить відео й 3D великої версії -->
@@ -164,96 +169,123 @@
 </template>
 
 <template id="t-mobile">
-<a class="m-skip" href="#demo">До прикладу</a>
 <header class="m-head">
   <a class="m-brand" href="#overview" aria-label="Forma, на початок"><svg viewBox="0 0 40 24" aria-hidden="true"><use href="#logo"/></svg>FORMA</a>
-  <a class="m-link" href="#pricing">Тарифи</a>
-  <button class="m-burger" id="mMenuBtn" type="button" aria-label="Меню" aria-expanded="false" aria-controls="mMenu"><i></i><i></i></button>
-  <nav class="m-menu" id="mMenu" aria-label="Розділи сторінки" hidden>
-    <a href="#demo">Приклад</a><a href="#pricing">Тарифи</a><a href="#how">Як це працює</a><a href="#compare">Подробиці</a>
-  </nav>
+  <a class="m-link" href="#pricing" data-sheet="plans">Тарифи<svg class="ic" aria-hidden="true"><use href="#i-out"/></svg></a>
+  <button class="m-burger" type="button" aria-label="Меню" aria-haspopup="dialog" data-sheet="menu"><i></i><i></i></button>
 </header>
 
-<main class="m-main">
+<main class="m-main" id="mMain">
 <section class="m-hero" id="overview">
-  <div class="m-offer">
-    <p class="m-kick">Forma Sense · Для Windows 10 та 11</p>
-    <h1>Знайдіть відповідь у&nbsp;своєму документі</h1>
-    <p class="m-lead">Ви чуєте запитання. Forma Sense відкриває потрібну сторінку й&nbsp;виділяє відповідь.</p>
+  <h1><span>Відповідь уже</span><span>у вашому файлі</span></h1>
+  <p class="m-lead">Forma Sense чує запитання й&nbsp;знаходить відповідь у&nbsp;вашому документі.</p>
+  <div class="m-scene" id="mScene" aria-hidden="true">
+    <canvas id="mWave"></canvas>
+    <div class="m-bars"><img src="./media/bar0.webp" alt="" width="276" height="452"><img src="./media/bar1.webp" alt="" width="281" height="458"><img src="./media/bar2.webp" alt="" width="286" height="463"><img src="./media/bar3.webp" alt="" width="292" height="469"></div>
   </div>
-  <div class="m-demo" id="demo">
-    <h2 class="m-cap"><svg class="ic" aria-hidden="true"><use href="#i-doc"/></svg>Текстове демо · Захист курсової.pdf</h2>
-    <div class="m-card" id="mCard">
-      <form class="m-ask" id="mForm" autocomplete="off">
-        <label for="mQ" id="mQLabel">Приклад запитання</label>
-        <div class="m-field"><textarea id="mQ" rows="1" maxlength="140" enterkeyhint="search" spellcheck="false" placeholder="Напишіть запитання до документа"><!--@start-q--></textarea><button class="m-go" aria-label="Знайти відповідь"><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button></div>
-      </form>
-      <div class="m-found" id="mFound">
-        <p class="m-where"><span>У документі</span><b id="mPage"><!--@start-page--></b></p>
-        <p class="m-title" id="mTitle"><!--@start-head--></p>
-        <blockquote class="m-quote"><span id="mQuote"><!--@start-quote--></span></blockquote>
-      </div>
-      <div class="m-none" id="mNone" hidden><p>У документі немає відповіді на це запитання.</p><p>Сторінку не відкрито. Сформулюйте інакше або оберіть приклад нижче.</p></div>
-      <div class="m-nav" id="mNav"><button type="button" class="m-more" id="mMore" aria-expanded="false" aria-controls="mOther">Інші збіги<svg class="ic" aria-hidden="true"><use href="#i-dn"/></svg></button><span id="mPos"></span><button type="button" class="m-step" id="mPrev" aria-label="Попередній збіг"><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg></button><button type="button" class="m-step" id="mNext" aria-label="Наступний збіг"><svg class="ic" aria-hidden="true"><use href="#i-dn"/></svg></button></div>
-      <ol class="m-other" id="mOther" hidden></ol>
+  <div class="m-card" id="mCard">
+    <button type="button" class="m-spin" id="mSpin" aria-label="Інший приклад"><svg class="ic" aria-hidden="true"><use href="#i-spin"/></svg></button>
+    <div class="m-cases" id="mCases" aria-live="polite">
+      <!--@cases-->
     </div>
-    <div class="m-tries" id="mTries" role="group" aria-label="Інші запитання">
-      <!--@examples-->
-      <button type="button" class="m-row own" id="mOwn"><span>Поставити своє запитання</span><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg></button>
-    </div>
-    <div class="m-after" id="mAfter" hidden><button type="button" class="m-btn solid" data-save><svg class="ic" aria-hidden="true"><use href="#i-win"/></svg>Зберегти для ПК</button><a class="m-btn" href="#pricing">Тарифи</a></div>
-    <p class="m-note">У браузері працює текстове демо. Голосовий пошук — у застосунку для Windows.</p>
-    <p class="sr" id="mLive" role="status" aria-live="polite"></p>
+    <button type="button" class="m-row" id="mOwn" aria-haspopup="dialog">Поставити своє запитання<svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button>
+  </div>
+  <button type="button" class="m-btn" data-sheet="save"><svg class="ic" aria-hidden="true"><use href="#i-pc"/></svg>Зберегти для ПК</button>
+  <p class="m-small">15 хв безкоштовно · Windows 10 та 11</p>
+</section>
+
+<section class="m-how" id="how">
+  <p class="m-kick m-rv"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg>Як це працює</p>
+  <h2 class="m-rv">Від файлу<br>до відповіді</h2>
+  <div class="m-tabs m-rv" id="mTabs" role="tablist" aria-label="Кроки"><i aria-hidden="true"></i><button type="button" role="tab" aria-selected="true">Файл</button><button type="button" role="tab" aria-selected="false" tabindex="-1">Аналіз</button><button type="button" role="tab" aria-selected="false" tabindex="-1">Голос</button><button type="button" role="tab" aria-selected="false" tabindex="-1">Пошук</button><button type="button" role="tab" aria-selected="false" tabindex="-1">Відповідь</button></div>
+  <div class="m-track" id="mTrack" aria-live="off">
+    <article class="m-slide on" aria-label="Крок 1 з 5"><div class="m-vis v-file" aria-hidden="true"><div class="m-stack"><i></i><i></i><div class="m-doc"><svg viewBox="0 0 40 24"><use href="#logo"/></svg><b>Захист<br>курсової</b><span>PDF<em>·</em>24 с.</span></div></div></div><h3>Додайте документ</h3><p>Виберіть PDF, DOCX або TXT. Переписувати запитання й&nbsp;відповіді не&nbsp;потрібно.</p></article>
+    <article class="m-slide" aria-label="Крок 2 з 5"><div class="m-vis v-grid" aria-hidden="true"><div class="m-pages"><!--@pages-grid--></div></div><h3>Кожна відповідь на&nbsp;місці</h3><p>Forma розпізнає пари запитань і відповідей та запам’ятовує сторінки.</p></article>
+    <article class="m-slide" aria-label="Крок 3 з 5"><div class="m-vis v-film"><video data-film="mic" poster="./media/mic-still.webp" width="936" height="768" muted loop playsinline preload="none" disablepictureinpicture aria-label="Мікрофон Forma Sense з матового металу"></video></div><h3>Говоріть як завжди</h3><p>Мікрофон комп’ютера вловлює запитання. Forma перетворює мовлення на&nbsp;текст.</p></article>
+    <article class="m-slide" aria-label="Крок 4 з 5"><div class="m-vis v-film"><video data-film="wave" poster="./media/wave-still.webp" width="936" height="768" muted loop playsinline preload="none" disablepictureinpicture aria-label="Звукова хвиля переходить у сторінки документа"></video></div><h3>Інші слова, той самий зміст</h3><p>«Чому обрали Whisper?» відповідає розділу «Переваги моделі Whisper».</p></article>
+    <article class="m-slide" aria-label="Крок 5 з 5"><div class="m-vis v-ans"><div class="m-paper"><!--@paper--></div></div><h3>Сторінку відкрито</h3><p>Потрібний уривок виділено в&nbsp;оригіналі. Ви&nbsp;бачите відповідь разом із&nbsp;контекстом.</p></article>
+  </div>
+  <div class="m-ctl"><button type="button" id="mPrev" aria-label="Попередній крок"><svg class="ic" aria-hidden="true"><use href="#i-left"/></svg></button><span class="m-dots" id="mDots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><b></b></span><button type="button" id="mNext" aria-label="Наступний крок"><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button></div>
+  <button type="button" class="m-text" data-sheet="voice" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg>Як працює мікрофон</button>
+</section>
+
+<section class="m-src" id="compare">
+  <p class="m-kick m-rv"><svg class="ic" aria-hidden="true"><use href="#i-doc"/></svg>Джерело відповіді</p>
+  <h2 class="m-rv">Слова з вашого документа</h2>
+  <p class="m-lead m-rv">Forma відкриває оригінал. Ви&nbsp;бачите сам уривок і&nbsp;можете перевірити контекст.</p>
+  <div class="m-srcv m-rv"><div class="m-paper more" id="mPaper"><!--@paper--></div></div>
+  <table class="m-table m-rv"><thead><tr><th scope="col">Звичайний чат</th><th scope="col">Forma Sense</th></tr></thead><tbody><tr><td>Генерує текст</td><td>Показує цитату</td></tr><tr><td>Може переказати</td><td>Зберігає оригінал</td></tr><tr><td>Часто онлайн</td><td>Може працювати офлайн</td></tr></tbody></table>
+  <button type="button" class="m-text left" data-sheet="demo" aria-haspopup="dialog">Спробувати на прикладі<svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button>
+</section>
+
+<section class="m-faq" id="faq">
+  <p class="m-kick m-rv"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>Подробиці</p>
+  <h2 class="m-rv">Часті запитання</h2>
+  <div class="m-list" id="mFaq">
+    <details open><summary>Як працює пошук?<i aria-hidden="true"></i></summary><p>Forma порівнює зміст запитання з&nbsp;текстом у&nbsp;файлі. Слова можуть відрізнятися. Перевірте знайдений уривок&nbsp;— іноді пошук помиляється.</p></details>
+    <details><summary>Які файли підходять?<i aria-hidden="true"></i></summary><p>PDF, DOCX і TXT із вашими запитаннями й&nbsp;відповідями. Переписувати чи форматувати їх не&nbsp;потрібно.</p></details>
+    <details><summary>Звідки береться відповідь?<i aria-hidden="true"></i></summary><p>Це текст вашого документа без переписування. Якщо схожого уривка немає, сторінка не&nbsp;відкривається.</p></details>
+    <details><summary>Що потрібно на комп’ютері?<i aria-hidden="true"></i></summary><p>Windows 10 або 11 і мікрофон. Відеокарта прискорює розпізнавання. Розпізнавання й&nbsp;пошук можуть працювати без мережі.</p></details>
   </div>
 </section>
 
-<section class="m-price" id="pricing">
-  <form id="mPlans" autocomplete="off">
-    <fieldset><legend><h2>Оберіть час доступу</h2></legend>
-      <!--@plans-mobile-->
-    </fieldset>
-    <p class="m-sum"><span>Обрано</span><output id="mSum"><!--@first-plan--></output></p>
-    <button type="button" class="m-btn solid wide" data-save><svg class="ic" aria-hidden="true"><use href="#i-win"/></svg>Зберегти для ПК</button>
-    <p class="m-note" id="mSale"><b>Продаж ще не відкрито.</b> Збережіть посилання: на комп’ютері воно відкриє цей самий варіант.</p>
-  </form>
-</section>
-
-<section class="m-how" id="how"><span id="voice" class="m-anchor"></span>
-  <h2>Як це працює</h2>
-  <div class="m-stage" id="mStage">
-    <img id="mPoster" src="./media/mic-poster.webp" alt="Мікрофон Forma Sense з матового металу" width="1074" height="897" loading="lazy" decoding="async">
-    <button type="button" class="m-btn" id="mPlay"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span>Переглянути анімацію</span></button>
-    <div class="m-ctl" id="mCtl" hidden><button type="button" id="mPause" aria-label="Пауза"><svg class="ic" aria-hidden="true"><use href="#i-pause"/></svg></button><button type="button" id="mAgain" aria-label="Спочатку"><svg class="ic" aria-hidden="true"><use href="#i-again"/></svg></button><button type="button" id="mClose" aria-label="Закрити анімацію"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
-    <i class="m-bar" id="mBar" hidden></i>
-  </div>
-  <p class="m-note" id="mStageNote" role="status"></p>
-  <ol class="m-steps" id="mSteps"><li><b>Чує запитання</b>Застосунок слухає через мікрофон комп’ютера.</li><li><b>Шукає за змістом</b>Слова можуть відрізнятися від записаних.</li><li><b>Відкриває сторінку</b>Відповідь виділено в оригіналі документа.</li></ol>
-</section>
-
-<section class="m-facts" id="compare">
-  <h2>Подробиці</h2>
-  <details><summary>Як працює пошук<svg class="ic" aria-hidden="true"><use href="#i-dn"/></svg></summary><p>Порівнюється зміст запитання з тим, що записано в документі, тому формулювання може бути іншим. Пошук може вибрати невідповідний фрагмент, тож звіряйте сторінку, перш ніж відповідати.</p></details>
-  <details><summary>Які файли підходять<svg class="ic" aria-hidden="true"><use href="#i-dn"/></svg></summary><p>PDF, DOCX і TXT із вашими запитаннями й відповідями. Переписувати чи форматувати їх не потрібно.</p></details>
-  <details><summary>Звідки береться відповідь<svg class="ic" aria-hidden="true"><use href="#i-dn"/></svg></summary><p>Це текст вашого документа без переписування. Файл відкривається лише для читання. Якщо схожого фрагмента немає, сторінка не відкривається.</p></details>
-  <details><summary>Що потрібно на комп’ютері<svg class="ic" aria-hidden="true"><use href="#i-dn"/></svg></summary><p>Windows 10 або 11 і мікрофон. Відеокарта прискорює розпізнавання. Розпізнавання й пошук можуть працювати локально, без мережі.</p></details>
+<section class="m-final" id="mFinal">
+  <video class="m-silk" data-film="silk-foot" poster="./media/silk-foot.webp" width="780" height="624" muted loop playsinline preload="none" disablepictureinpicture aria-hidden="true"></video>
+  <div class="m-bars small m-rv" aria-hidden="true"><img src="./media/bar0.webp" alt="" width="276" height="452" loading="lazy"><img src="./media/bar1.webp" alt="" width="281" height="458" loading="lazy"><img src="./media/bar2.webp" alt="" width="286" height="463" loading="lazy"><img src="./media/bar3.webp" alt="" width="292" height="469" loading="lazy"></div>
+  <h2 class="m-rv">Спробуйте на ПК</h2>
+  <p class="m-lead m-rv">15 хвилин безкоштовно. Без картки.</p>
+  <button type="button" class="m-btn m-rv" data-sheet="save"><svg class="ic" aria-hidden="true"><use href="#i-pc"/></svg>Зберегти для ПК</button>
+  <button type="button" class="m-text" data-sheet="plans">Переглянути тарифи<svg class="ic" aria-hidden="true"><use href="#i-out"/></svg></button>
 </section>
 </main>
+<footer class="m-foot" id="mFoot"><span>© 2026 Forma</span><a href="#overview">Нагору<svg class="ic" aria-hidden="true"><use href="#i-send"/></svg></a></footer>
 
-<footer class="m-foot">
-  <img src="./media/logo-bars.webp" alt="" width="480" height="293" loading="lazy" decoding="async">
-  <p>Forma Sense · Windows 10 та 11<br>PDF, DOCX, TXT</p>
-  <p class="m-copy">© 2026 Forma <a href="#overview">Нагору</a></p>
-</footer>
+<dialog class="m-dialog" id="mDialog" aria-labelledby="mTitle">
+  <div class="m-shade" id="mShade"></div>
+  <div class="m-sheet" id="mSheet">
+    <div class="m-top"><h2 id="mTitle" tabindex="-1" autofocus></h2><button type="button" class="m-x" id="mX" aria-label="Закрити"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+    <div class="m-body" id="mBody">
+      <nav data-panel="menu" data-title="Меню" aria-label="Розділи сторінки" hidden><a href="#overview">Огляд<svg class="ic" aria-hidden="true"><use href="#i-out"/></svg></a><a href="#demo" data-sheet="demo">Текстове демо<svg class="ic" aria-hidden="true"><use href="#i-out"/></svg></a><a href="#how">Як це працює<svg class="ic" aria-hidden="true"><use href="#i-out"/></svg></a><a href="#compare">Джерело відповіді<svg class="ic" aria-hidden="true"><use href="#i-out"/></svg></a><a href="#pricing" data-sheet="plans">Тарифи<svg class="ic" aria-hidden="true"><use href="#i-out"/></svg></a><a href="#faq">Часті запитання<svg class="ic" aria-hidden="true"><use href="#i-out"/></svg></a><a href="#login" data-sheet="login">Увійти<svg class="ic" aria-hidden="true"><use href="#i-out"/></svg></a><button type="button" class="m-btn" data-sheet="save"><svg class="ic" aria-hidden="true"><use href="#i-pc"/></svg>Зберегти для ПК</button></nav>
 
-<dialog class="m-sheet" id="mSheet" aria-labelledby="mSheetT">
-  <div class="m-sheet-in">
-    <button type="button" class="m-x" id="mSheetX" aria-label="Закрити"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
-    <h2 id="mSheetT">Зберегти для ПК</h2>
-    <p class="m-sum"><span>Обрано</span><b id="mSheetPlan"></b></p>
-    <p>Надішліть собі посилання й відкрийте його на комп’ютері з Windows.</p>
-    <div class="m-acts"><button type="button" class="m-btn solid" id="mShare" hidden><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg>Поділитися</button><button type="button" class="m-btn" id="mCopy"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>Скопіювати посилання</button></div>
-    <p class="m-stat" id="mStat" role="status"></p>
-    <input class="m-url" id="mUrl" readonly hidden aria-label="Посилання для комп’ютера">
+      <div data-panel="demo" data-title="Запитайте по-своєму" hidden>
+        <form class="m-field" id="mForm" autocomplete="off" role="search"><input id="mQ" value="<!--@start-q-->" maxlength="140" enterkeyhint="search" spellcheck="false" placeholder="Ваше запитання" aria-label="Запитання до документа"><button class="m-go" aria-label="Знайти відповідь"><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button></form>
+        <div class="m-hit" id="mHit"><p class="m-file"><svg class="ic" aria-hidden="true"><use href="#i-doc"/></svg><span>Захист курсової.pdf</span><b id="mPage"></b></p><p class="m-ht" id="mHead"></p><blockquote><mark id="mQuote"></mark></blockquote></div>
+        <button type="button" class="m-more" id="mMore" aria-expanded="false" aria-controls="mOther">Інші збіги<svg class="ic" aria-hidden="true"><use href="#i-dn"/></svg></button>
+        <ol class="m-other" id="mOther" hidden></ol>
+        <div class="m-none" id="mNone" hidden><svg class="ic" aria-hidden="true"><use href="#i-lens"/></svg><p>Не знайшли збігу</p><p>Спробуйте інші слова або виберіть запитання з&nbsp;прикладів.</p></div>
+        <div class="m-ex" id="mEx"><p>Інші приклади</p><!--@examples--></div>
+        <p class="m-small">Текстове демо на прикладі одного файлу.<br>Голосовий пошук доступний на ПК.</p>
+        <p class="sr" id="mLive" role="status" aria-live="polite"></p>
+      </div>
+
+      <form data-panel="plans" data-title="Оберіть час доступу" id="mPlans" autocomplete="off" hidden>
+        <fieldset aria-labelledby="mTitle"><!--@plans-mobile--></fieldset>
+        <p class="m-small" id="mPlanNote" aria-live="polite"></p>
+        <button type="button" class="m-btn" data-sheet="save"><svg class="ic" aria-hidden="true"><use href="#i-pc"/></svg>Зберегти для ПК</button>
+        <p class="m-small">Продаж ще не відкрито. Збережіть<br>посилання на обраний тариф без оплати.</p>
+      </form>
+
+      <div data-panel="save" data-title="Зберегти для ПК" hidden>
+        <img class="m-pc" src="./media/monitor.webp" alt="" width="570" height="494" decoding="async">
+        <p class="m-say">Надішліть собі посилання й&nbsp;відкрийте його на&nbsp;комп’ютері з&nbsp;Windows.</p>
+        <button type="button" class="m-chosen" data-sheet="plans"><b id="mChosen"><!--@first-plan--></b><span>Змінити<svg class="ic" aria-hidden="true"><use href="#i-fwd"/></svg></span></button>
+        <input class="m-url" id="mUrl" readonly aria-label="Посилання для комп’ютера">
+        <div class="m-acts"><button type="button" class="m-btn" id="mCopy"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg><span>Скопіювати посилання</span></button><button type="button" class="m-share" id="mShare" aria-label="Поділитися" hidden><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg></button></div>
+        <p class="m-small" id="mStat" role="status">Тариф збережено в посиланні. Оплати немає.</p>
+      </div>
+
+      <div data-panel="voice" data-title="Голосовий пошук" hidden>
+        <img class="m-mic" src="./media/mic.webp" alt="Мікрофон Forma Sense з матового металу" width="426" height="638" decoding="async">
+        <canvas class="m-eq" id="mEq" aria-hidden="true"></canvas>
+        <p class="m-say">На ПК Forma чує запитання через мікрофон і&nbsp;перетворює його на&nbsp;текст. На&nbsp;телефоні можна перевірити пошук на&nbsp;прикладі.</p>
+        <button type="button" class="m-btn" data-sheet="demo">Перейти до текстового демо<svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button>
+      </div>
+
+      <div data-panel="login" data-title="Вхід до Forma" hidden>
+        <p class="m-say left">Вхід запрацює разом із&nbsp;запуском застосунку. Поки що можна переглянути приклад пошуку без реєстрації.</p>
+        <button type="button" class="m-btn" data-sheet="demo">Переглянути демо<svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button>
+      </div>
+    </div>
   </div>
 </dialog>
 </template>

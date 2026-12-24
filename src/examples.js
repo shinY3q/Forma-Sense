@@ -1,3 +1,3 @@
 // Приклади для мобільного демо. Відповідей тут немає: їх знаходить search()
-export const START = 'Чому ви обрали саме Whisper?'
+export const START = 'Чому обрали Whisper?'
 export const EXAMPLES = ['А якщо інтернет зникне?', 'Програма може щось вигадати?']
