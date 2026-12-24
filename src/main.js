@@ -64,7 +64,7 @@ const words = new SplitText('#speech', { type: 'words' }).words
 show('#speech', 0.92, 0.1); T.to(words, { opacity: 1, duration: 0.05, stagger: 0.026 }, 1.02); hide('#speech', 1.62)
 show('.microw', 1.02); hide('.microw', 1.6)
 T.to(S.mic, { ry: 0.38, duration: 0.7, ease: 'sine.inOut' }, 1.15)
-  .to(S, { waveDim: 0, duration: 0.2 }, 1.58)
+  .to(S, { waveDim: 0, duration: 0.36, ease: 'sine.inOut' }, 1.54)
   .to(S.mic, { ex: 1, s: 0.76, x: 0.75, y: -0.02, ry: 0.62, duration: 0.42, ease: 'power3.inOut' }, 1.62)
 head('.voice-b .split', 1.84, 2.36); show('.voice-b .lead', 1.94); hide('.voice-b .lead', 2.34)
 const tags = $$('.tag'); T.set('.tags', { autoAlpha: 1 }, 1.8)

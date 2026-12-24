@@ -74,7 +74,7 @@ export async function createScene(canvas, anchors) {
   for (let i = 0; i < PAGES; i++) {
     const hot = i === HOT, tex = maskTexture(i + 1, hot ? 2048 : 1280)
     tex.anisotropy = aniso
-    const u = { uTex: { value: tex }, uLit: { value: 0 }, uHl: { value: 0 }, uDim: { value: 1 }, uEdge: { value: 0 }, uBend: { value: 0 }, uGlow: { value: 0 }, uCap: { value: new THREE.Vector3() }, uR: { value: rects(hot) } }
+    const u = { uTex: { value: tex }, uLit: { value: 0 }, uHl: { value: 0 }, uDim: { value: 1 }, uEdge: { value: 0 }, uBend: { value: 0 }, uGlow: { value: 0 }, uCap: { value: new THREE.Vector3() }, uFade: { value: 1 }, uR: { value: rects(hot) } }
     const mt = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82, metalness: 0, envMapIntensity: 0.12, transparent: true })
     mt.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, u)
@@ -82,7 +82,7 @@ export async function createScene(canvas, anchors) {
         .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvPn=normal; vPg=uv; vLp=position.zy; objectNormal=normalize(objectNormal-vec3(2.*uBend*position.x*sign(normal.z)*abs(normal.z),0.,0.));')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.z+=uBend*(position.x*position.x-.08);')
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-        uniform sampler2D uTex; uniform float uLit,uHl,uDim,uEdge,uGlow; uniform vec4 uR[4]; uniform vec3 uCap; varying vec2 vPg; varying vec3 vPn; varying vec2 vLp;
+        uniform sampler2D uTex; uniform float uLit,uHl,uDim,uEdge,uGlow; uniform vec4 uR[4]; uniform vec3 uCap; uniform float uFade; varying vec2 vPg; varying vec3 vPn; varying vec2 vLp;
         const vec2 HALF=vec2(${half[0].toFixed(5)},${half[1].toFixed(5)});`)
         .replace('#include <emissivemap_fragment>', `
         vec3 pg=texture2D(uTex,vPg).rgb; float fr=step(.5,vPn.z), ed=1.-smoothstep(.3,.8,abs(vPn.z));
@@ -97,6 +97,7 @@ export async function createScene(canvas, anchors) {
         c+=gl*mix(.02,.09,uEdge); c=mix(c, max(c,mix(rim,.8,l)), ln*.8);
         float side=mix(rim*.75,.72,l); c=mix(mix(.06,.4,l), c, fr); c=mix(c, side, ed);
         vec3 lin=vec3(pow(c,2.2))*uDim*uDim;
+        diffuseColor.a*=uFade;
         // риски хвилі: округлі торці зі згладженим краєм
         if(uCap.z>0.){ vec2 he=uCap.xy; float r=min(he.x,he.y)*uCap.z; vec2 cq=abs(vLp)*he/HALF-he+r; float cd=length(max(cq,0.))+min(max(cq.x,cq.y),0.)-r;
           float cw=max(length(vec2(dFdx(cd),dFdy(cd))),1e-5); diffuseColor.a*=1.-smoothstep(-cw*1.5,cw*.25,cd); if(diffuseColor.a<.01) discard; }
@@ -164,10 +165,13 @@ export async function createScene(canvas, anchors) {
         const fix = lerp(depth(a, F0), depth(b, F0 + 1), kc) + Math.sin(kc * Math.PI) * (F0 === 2 ? 0.1 : 0.7) * N[2] - (N[0] * P.x + N[1] * P.y + N[2] * P.z)
         P.x += N[0] * fix; P.y += N[1] * fix; P.z += N[2] * fix
       }
-      const wv = F0 < 1 ? S.wave : 1, wd = F0 <= 1 ? lerp(S.waveDim * (1 - S.clear * clamp((1.1 - o.position.x) / 0.8)), 1, F0 === 1 ? k : 0) : 1, d = v(8) * wv * wd
-      u.uDim.value = d; mt.envMapIntensity = d * 0.12; u.uEdge.value = v(9) * wv * wd; u.uGlow.value = (F0 < 1 ? 1 : F0 === 1 ? 1 - Math.min(1, k * 2.2) : 0) * wv * wd * 0.96; u.uBend.value = F0 < 1 ? 0 : Math.sin(kc * Math.PI) * 0.32 / o.scale.z
+      const wv = F0 < 1 ? S.wave : 1, wd = F0 <= 1 ? lerp(S.waveDim * (1 - S.clear * clamp((1.1 - o.position.x) / 0.8)), 1, F0 === 1 ? k : 0) : 1, lv = F0 <= 1 ? Math.max(0.62, wd) : 1, d = v(8) * lv
+      // риски хвилі гаснуть прозорістю: колір тримається, тому вони не чорніють і не зникають ривком
+      const fade = F0 <= 1 ? clamp(wd / 0.62) * wv : 1
+      u.uFade.value = fade * fade * (3 - 2 * fade); o.castShadow = S.f > 1.02
+      u.uDim.value = d; mt.envMapIntensity = d * 0.12; u.uEdge.value = v(9) * lv; u.uGlow.value = (F0 < 1 ? 1 : F0 === 1 ? 1 - Math.min(1, k * 2.2) : 0) * lv * 0.96; u.uBend.value = F0 < 1 ? 0 : Math.sin(kc * Math.PI) * 0.32 / o.scale.z
       u.uCap.value.set(half[0] * o.scale.z, half[1] * o.scale.y, F0 < 1 ? 1 : F0 === 1 ? 1 - Math.min(1, k * 2.2) : 0)
-      if (F0 <= 1) o.visible = S.wave > 0.02 && wd > 0.02
+      if (F0 <= 1) o.visible = u.uFade.value > 0.002
       if (i === HOT) { u.uLit.value = S.lit; u.uHl.value = S.hl }
     })
     // мікрофон
