@@ -15,7 +15,8 @@
 <symbol id="logo" viewBox="0 0 40 24"><path d="M9 1h3.4L4.4 23H1zM18 1h3.4l-8 22H10zM27 1h3.4l-8 22H19zM36 1h3.4l-8 22H28z" fill="currentColor"/></symbol>
 <symbol id="i-user" viewBox="0 0 28 28"><circle cx="14" cy="9" r="6"/><path d="M3 26c0-6.5 4.5-10 11-10s11 3.500 11 10"/></symbol>
 <symbol id="i-down" viewBox="0 0 28 28"><path d="M14 3v14M8.500 12l5.500 5.500 5.500-5.500M3 18v4a3 3 0 0 0 3 3h16a3 3 0 0 0 3-3v-4"/></symbol>
-<symbol id="i-play" viewBox="0 0 28 28"><path d="M7 4l16 10L7 24z"/></symbol>
+<symbol id="i-play" viewBox="0 0 28 28"><path d="M5.500 4.500L23 14 5.500 23.500z"/></symbol>
+<symbol id="i-clock" viewBox="0 0 28 28"><circle cx="14" cy="14" r="12.500"/><path d="M14 7v7.200h6.300"/></symbol>
 <symbol id="i-mic" viewBox="0 0 28 28"><rect x="9.500" y="2" width="9" height="15" rx="4.500"/><path d="M5 13c0 5 4 8.500 9 8.500s9-3.500 9-8.500M14 21.500V26M9.500 26h9"/></symbol>
 <symbol id="i-doc" viewBox="0 0 28 28"><path d="M5 2h12l6 6v18H5zM17 2v6h6"/></symbol>
 <symbol id="i-win" viewBox="0 0 28 28"><path d="M2 5l10-1.500v10H2zM12 3.500L26 1.500v12H12zM2 13.500h10V24L2 22.500zM12 13.500h14v12.500L12 24z"/></symbol>
@@ -70,7 +71,7 @@
     <p class="lead">Слухає запитання й одразу відкриває потрібну сторінку з виділеною відповіддю.</p>
     <div class="cta">
       <a class="btn solid" href="#pricing" data-go="9.6"><svg class="ic"><use href="#i-down"/></svg>Спробувати безкоштовно</a>
-      <a class="btn" href="#demo" data-go="6.75"><svg class="ic"><use href="#i-play"/></svg>Демо</a>
+      <a class="btn play" href="#demo" data-go="6.75"><svg class="ic"><use href="#i-play"/></svg>Демо</a>
     </div>
     <p class="note">15 хвилин безкоштовно · Без картки</p>
   </div>
@@ -159,13 +160,13 @@
   </div>
   <div class="final">
     <h2 class="split big">Відповідь уже у вашому документі</h2>
-    <div class="cta"><button class="btn solid" data-soon="Посилання на інсталятор з’явиться тут у день запуску."><svg class="ic"><use href="#i-down"/></svg>Спробувати безкоштовно</button><a class="btn" href="#demo" data-go="6.75"><svg class="ic"><use href="#i-play"/></svg>Демо</a></div>
+    <div class="cta"><button class="btn solid" data-soon="Інсталятор з’явиться тут у день запуску."><svg class="ic"><use href="#i-down"/></svg>Спробувати безкоштовно</button><a class="btn play" href="#demo" data-go="6.75"><svg class="ic"><use href="#i-play"/></svg>Демо</a></div>
     <p class="note">15 хвилин безкоштовно · Без картки</p>
     <footer class="facts"><span><svg class="ic"><use href="#i-win"/></svg>Windows 10 та 11</span><span><svg class="ic"><use href="#i-copy"/></svg>PDF, DOCX, TXT</span><span>© 2026 Forma</span></footer>
   </div>
 </div></section>
 </main>
-<div class="toast" role="status" id="toast"></div>
+<div class="toast" role="status" id="toast"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><p><b>Готуємо запуск</b><span></span></p></div>
 </template>
 
 <template id="t-mobile">

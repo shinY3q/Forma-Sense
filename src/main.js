@@ -46,7 +46,7 @@ const goTo = (t) => {
     .to(bars, { x: '-118vw', duration: 0.62, stagger: 0.055, ease: 'power3.inOut' })
 }
 $$('[data-go]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); goTo(+a.dataset.go) }))
-let toastT; const toast = (s) => { const t = $('#toast'); t.textContent = s; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3200) }
+let toastT; const toast = (s) => { const t = $('#toast'); $('span', t).textContent = s; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3200) }
 $$('[data-soon]').forEach((b) => b.addEventListener('click', () => toast(b.dataset.soon)))
 
 // ---------- головний таймлайн: 1 одиниця = 1 висота екрана
