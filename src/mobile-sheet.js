@@ -49,7 +49,7 @@ export function createSheet({ onOpen, onClose }) {
   // хрестик, Escape, дотик повз і жест ідуть тим самим шляхом, що й системна кнопка «Назад»
   const close = (v) => { hide(v); if (history.state?.sheet) history.back() }
   addEventListener('popstate', () => { if (!history.state?.sheet) { hide(); setTimeout(() => { history.scrollRestoration = 'auto' }) } })
-  if (history.state?.sheet) { const { sheet: _, ...rest } = history.state; history.replaceState(rest, '') } // перезавантаження з відкритою панеллю
+  if (history.state?.sheet) { const { sheet: _, ...rest } = history.state; history.replaceState(rest, ''); history.scrollRestoration = 'auto' } // перезавантаження з відкритою панеллю
   $('#mX').onclick = () => close(); shade.onclick = () => close()
   box.addEventListener('cancel', (e) => { e.preventDefault(); close() })
 

@@ -9,6 +9,7 @@ import { planLight } from './light.js'
 import { initVoice } from './voice.js'
 import { planFromQuery, planById, isHandoff } from './plans.js'
 import { track } from './track.js'
+import { keepPlace } from './place.js'
 
 gsap.registerPlugin(ScrollTrigger, SplitText)
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)]
@@ -19,6 +20,8 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 const linked = planFromQuery(location.search), PRICE = 9.6
 
 const bar = $('.loader i')
+// оновлення сторінки повертає на те саме місце; поки сайт завантажується, збережене не чіпаємо
+let begun = false; const kept = keepPlace('fs-place', () => begun ? trip ? trip.t : +pos.toFixed(4) : null)
 await Promise.all([400, 500, 600].map((w) => document.fonts.load(`${w} 20px "Onest Variable"`, 'Яїє Aa1')))
 // Місця в DOM, до яких 3D прив’язується піксель у піксель (без урахування трансформацій)
 const box = (el) => { let x = 0, y = 0, e = el; while (e && !e.classList.contains('stage')) { x += e.offsetLeft + (e.clientLeft && e !== el ? e.clientLeft : 0); y += e.offsetTop + (e.clientTop && e !== el ? e.clientTop : 0); e = e.offsetParent } return { x, y, w: el.offsetWidth, h: el.offsetHeight } }
@@ -53,8 +56,9 @@ $$('[data-soon]').forEach((b) => b.addEventListener('click', () => toast(b.datas
 const T = gsap.timeline({ defaults: { ease: 'none' }, paused: true })
 // ScrollTrigger задає межі, а позицію веде власне згладжування: вбудований scrub перезапускає твін на кожну подію і смикається
 const rail0 = ScrollTrigger.create({ trigger: '#main', start: 'top top', end: 'bottom bottom' })
-let pos = 0
+let pos = 0, rz = 0
 const follow = (dt) => {
+  if (rz) return
   const goal = gsap.utils.clamp(0, END, (lenis.animatedScroll - rail0.start) / Math.max(1, rail0.end - rail0.start) * END), d = goal - pos
   if (calm || Math.abs(d) < 0.00004) { if (pos === goal) return; pos = goal } else pos += d * (1 - Math.exp(-dt * 8.5))
   T.time(pos)
@@ -220,7 +224,8 @@ gsap.ticker.add(() => {
   gl.style.zIndex = (n > 2.77 && n < 3.05) || (n > 6.42 && n < 6.95) || (n > 7.1 && n < 7.88) ? 3 : 1 // над заголовком «Ця хвиля…»; над вікном: політ сторінки 8 і риски логотипа
   world.render(t, dt)
 })
-let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { world.resize(); demo.resize(); ScrollTrigger.refresh() }, 120) })
+// зміна розміру вікна не переносить в інший розділ: позиція чекає, поки сторінка перерахується
+addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { rz = 0; world.resize(); demo.resize(); ScrollTrigger.refresh(); if (!trip && begun) jump(pos) }, 120) })
 
 // ---------- вхід
 // прогрів під заставкою: пройти таймлайн один раз, щоб шейдери й тіні були готові до першого скролу
@@ -230,7 +235,9 @@ T.time(0); await new Promise((r) => requestAnimationFrame(r))
 const full = bar.animate([{ transform: getComputedStyle(bar).transform }, { transform: 'scaleX(1)' }], { duration: calm ? 1 : 520, easing: 'cubic-bezier(.35,0,.15,1)', fill: 'forwards' })
 await Promise.race([full.finished, new Promise((r) => setTimeout(r, 900))])
 document.body.classList.remove('loading'); scrollTo(0, 0); ScrollTrigger.refresh()
-if (linked) { // одразу до тарифів, ще під заставкою: проміжні сцени не показуються
+begun = true
+if (kept > 0.02) jump(Math.min(kept, END))
+else if (linked) { // одразу до тарифів, ще під заставкою: проміжні сцени не показуються
   jump(PRICE)
   if (isHandoff(location.search)) track('desktop_handoff_open', { plan: linked.id })
 }

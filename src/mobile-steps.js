@@ -1,6 +1,6 @@
 // «Як це працює»: гортання веде сам браузер (scroll-snap), скрипт лише рухає позначки й запускає відео
 const $ = (s) => document.querySelector(s)
-export function createSteps(film) {
+export function createSteps(film, first = 0) {
   const track = $('#mTrack'), slides = [...track.children], tabs = [...document.querySelectorAll('#mTabs button')], pill = $('#mTabs i'), dots = [...document.querySelectorAll('#mDots i')], bead = $('#mDots b')
   const calm = matchMedia('(prefers-reduced-motion: reduce)'); let cur = 0, w = 1, tick = 0, hop = 0
   const paint = () => {
@@ -23,5 +23,5 @@ export function createSteps(film) {
   $('#mTabs').addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); const i = (cur + d + 5) % 5; go(i); tabs[i].focus() } })
   $('#mPrev').onclick = () => go(cur - 1); $('#mNext').onclick = () => go(cur + 1)
   new ResizeObserver(() => { const k = cur; w = track.clientWidth || 1; track.scrollTo({ left: k * w, behavior: 'instant' }); paint() }).observe(track)
-  set(0); return { go, get cur() { return cur }, get video() { return slides[cur].querySelector('video') } }
+  set(first); return { go, get cur() { return cur }, get video() { return slides[cur].querySelector('video') } }
 }

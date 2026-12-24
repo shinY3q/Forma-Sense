@@ -5,6 +5,7 @@ import { createDemo } from './mobile-demo.js'
 import { createSteps } from './mobile-steps.js'
 import { createWave, createEq } from './mobile-wave.js'
 import { track } from './track.js'
+import { keepPlace } from './place.js'
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)]
 const root = document.documentElement, calm = matchMedia('(prefers-reduced-motion: reduce)'), OUT = 'cubic-bezier(.22,1,.36,1)'
 if ((navigator.deviceMemory ?? 8) <= 3 || (navigator.hardwareConcurrency ?? 8) <= 4) root.classList.add('lite') // слабкий телефон: тло темніє без розмиття
@@ -25,7 +26,9 @@ const sync = () => {
   const q = quiet(); wave?.run(!q && seen.has('mScene')); eq.run(!document.hidden && sheet?.name === 'voice')
   for (const v of $$('video')) { const on = !q && (v.closest('#mTrack') ? seen.has('mTrack') && v === steps.video : seen.has('mFinal')); if (on) film(v); else if (!v.paused) v.pause() }
 }
-const steps = createSteps(() => { if (sheet) sync() })
+// після оновлення сторінка лишається на тому самому місці й кроці
+const kept = keepPlace('fs-place-m', () => ({ y: scrollY, step: steps.cur }))
+const steps = createSteps(() => { if (sheet) sync() }, kept?.step)
 const io = new IntersectionObserver((l) => { for (const e of l) e.isIntersecting ? seen.add(e.target.id) : seen.delete(e.target.id); sync() })
 document.addEventListener('visibilitychange', sync)
 
@@ -109,7 +112,8 @@ for (const id of ['mScene', 'mTrack', 'mFinal']) io.observe(document.getElementB
 
 // ---------- адреса з якорем: тарифи, демо й мікрофон тепер у панелях
 const PANEL = { '#pricing': 'plans', '#demo': 'demo', '#voice': 'voice' }
-if (PANEL[location.hash]) sheet.open(PANEL[location.hash], $('.m-burger'))
+if (kept) requestAnimationFrame(() => { if (Math.abs(scrollY - kept.y) > 2) scrollTo({ top: kept.y, behavior: 'instant' }) })
+else if (PANEL[location.hash]) sheet.open(PANEL[location.hash], $('.m-burger'))
 else if (location.hash.length > 1) { const el = document.getElementById(location.hash.slice(1)); if (el) requestAnimationFrame(() => { scrollTo({ top: el.offsetTop, behavior: 'instant' }); show(el) }) }
 
 root.dataset.ready = '1'
