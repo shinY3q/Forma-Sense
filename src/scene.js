@@ -18,16 +18,15 @@ const BASE = import.meta.env.BASE_URL
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 const ease = (t) => t * t * t * (t * (t * 6 - 15) + 10)
 
-export async function createScene(canvas, anchors, onProgress) {
+export async function createScene(canvas, anchors) {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' })
   renderer.toneMapping = THREE.NeutralToneMapping
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, 1.6, 0.1, 60); cam.position.z = 12
   const draco = new DRACOLoader().setDecoderPath(BASE + 'models/'), gltf = new GLTFLoader().setDRACOLoader(draco)
-  let done = 0; const tick = (x) => { onProgress(++done / 4); return x }
   const [mic, page, logo, hdr] = await Promise.all([
-    gltf.loadAsync(BASE + 'models/mic.glb').then(tick), gltf.loadAsync(BASE + 'models/page.glb').then(tick),
-    gltf.loadAsync(BASE + 'models/logo.glb').then(tick), new HDRLoader().loadAsync(BASE + 'tex/studio.hdr').then(tick)])
+    gltf.loadAsync(BASE + 'models/mic.glb'), gltf.loadAsync(BASE + 'models/page.glb'),
+    gltf.loadAsync(BASE + 'models/logo.glb'), new HDRLoader().loadAsync(BASE + 'tex/studio.hdr')])
   draco.dispose()
   const pm = new THREE.PMREMGenerator(renderer); hdr.mapping = THREE.EquirectangularReflectionMapping
   scene.environment = pm.fromEquirectangular(hdr).texture; hdr.dispose(); pm.dispose()
@@ -135,7 +134,7 @@ export async function createScene(canvas, anchors, onProgress) {
     (i, t) => { const c = i - 9, h = i === HOT; return h ? [2.0, 0.12 + Math.sin(t * 0.9) * 0.025, 1.6, 0, -0.2 + S.mx * 0.1, 0.0, 2.36, 2.36, 1, 0.3] : [2.6 + c * 0.42, -0.6, -4.5 - c * 0.3, 0, -0.78, 0, 1.55, 1.55, 0.46, 0.18] },
     (i) => { const a = A.view, [x, y] = px(a.x + a.w / 2, a.y + a.h / 2), h = i === HOT, s = (a.w * PXW); return h ? [x, y, 0, 0, 0, 0, s, a.h * PXW / 1.414, 1, 0] : [3 + (i - 11.5) * 0.9, -7.5, -5, 0.5, -0.8, 0.3, 1.55, 1.55, 0.05, 0] },
   ]
-  let hidden = false
+  let hidden = false, wasFin = false
   function render(t, dt) {
     const pagesOn = S.wave > 0.002 && S.f < 8.001 && !(S.f > 7.999 && !S.hotOn), any = pagesOn || S.mic.on || S.logo.on
     if (!any) { if (!hidden) { renderer.clear(); hidden = true } return }
@@ -187,14 +186,15 @@ export async function createScene(canvas, anchors, onProgress) {
         L.scale.setScalar(1); L.position.set(0, 0, 0); L.rotation.set(0, 0, 0)
         b.position.set(x, 0, 2 + k * 0.4); b.scale.set(14, 9, 3); b.rotation.y = lerp(0.9, -0.9, q)
       } else {
-        const q = ease(clamp(g.p * 1.6 - k * 0.2)); L.scale.setScalar(g.s); L.position.set(0, g.y, 0)
+        const q = ease(clamp(g.p * 1.45 - k * 0.15)); L.scale.setScalar(g.s); L.position.set(0, g.y, 0)
         L.rotation.set(0.1 - S.my * 0.14, g.ry - 0.34 + S.mx * 0.45, 0)
         b.position.set(barX[k] , lerp(-4 - k, 0, q), 0); b.scale.set(1, 1, 1); b.rotation.y = lerp(2.4, Math.sin(t * 0.7 + k * 0.5) * 0.10, q)
       }
     })
     // світло трохи йде за курсором, тіні рухаються разом із ним
-    const fin = g.on && g.mode === 1, wipe = g.on && g.mode === 0
-    const q3 = Math.min(1, dt * 3); key.position.x += ((fin ? 3.2 : -5) + S.mx * 1.6 - key.position.x) * q3; key.position.y += ((fin ? 9.5 : 6.5) + S.my * 1.2 - key.position.y) * q3; key.position.z += ((fin ? 5.5 : 9) - key.position.z) * q3
+    const fin = !!g.on && g.mode === 1, wipe = g.on && g.mode === 0
+    // перехід до фіналу відбувається, поки логотип ще за кадром: світло стає на місце одразу, а не доїжджає
+    const q3 = fin === wasFin ? Math.min(1, dt * 3) : 1; wasFin = fin; key.position.x += ((fin ? 3.2 : -5) + S.mx * 1.6 - key.position.x) * q3; key.position.y += ((fin ? 9.5 : 6.5) + S.my * 1.2 - key.position.y) * q3; key.position.z += ((fin ? 5.5 : 9) - key.position.z) * q3
     key.target.position.set(fin ? 0 : 1.2 + SH, fin ? 0.6 : -0.1, -0.5); key.intensity = fin ? 300 : wipe ? 160 : 420
     wall.visible = S.wall > 0.01; wallU.uA.value = S.wall; wallU.uC.value.set((m.on ? m.x * 1.25 : 2.3) + SH, 0.25)
     silkSh.visible = !!fin; key.shadow.radius = fin ? 16 : 10; silkSh.material.opacity = 0.5 * clamp(g.p * 1.4 - 0.3)

@@ -14,10 +14,9 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 
 const bar = $('.loader i')
 await Promise.all([400, 500, 600].map((w) => document.fonts.load(`${w} 20px "Onest Variable"`, 'Яїє Aa1')))
-gsap.to(bar, { scaleX: 0.25, duration: 0.3 })
 // Місця в DOM, до яких 3D прив’язується піксель у піксель (без урахування трансформацій)
 const box = (el) => { let x = 0, y = 0, e = el; while (e && !e.classList.contains('stage')) { x += e.offsetLeft + (e.clientLeft && e !== el ? e.clientLeft : 0); y += e.offsetTop + (e.clientTop && e !== el ? e.clientTop : 0); e = e.offsetParent } return { x, y, w: el.offsetWidth, h: el.offsetHeight } }
-const world = await createScene($('#gl'), { wave: () => box($('#heroWave')), view: () => box($('#book')) }, (p) => gsap.to(bar, { scaleX: 0.25 + p * 0.75, duration: 0.3 }))
+const world = await createScene($('#gl'), { wave: () => box($('#heroWave')), view: () => box($('#book')) })
 
 // ---------- плавний скрол
 const lenis = new Lenis({ lerp: calm ? 1 : 0.075, wheelMultiplier: 0.9, autoRaf: false })
@@ -126,10 +125,10 @@ head('.price-head .split', 9.12, 9.94)
 T.fromTo('.plan', { yPercent: 130 }, { yPercent: 0, duration: 0.3, stagger: 0.045, ease: 'power3.out' }, 9.04)
   .to('.plan', { yPercent: 150, duration: 0.24, stagger: { each: 0.03, from: 'end' }, ease: 'power2.in' }, 9.92)
   .set('.price-wrap', { autoAlpha: 0 }, 10.3)
-  .set(S.logo, { on: 1, mode: 1, y: 1.28, s: 1.62 }, 10.02).fromTo(S.logo, { p: 0, ry: -1.5 }, { p: 1, ry: 0, duration: 0.6, ease: 'power2.out' }, 10.03)
+  .set(S.logo, { on: 1, mode: 1, y: 1.28, s: 1.62, p: 0, ry: -1.3 }, 10.02).fromTo(S.logo, { p: 0, ry: -1.3 }, { p: 1, ry: 0, duration: 0.62, ease: 'sine.out', immediateRender: false }, 10.02)
   .to('#v2', { scale: 1.12, autoAlpha: 1, duration: 0.6 }, 10.0)
-head('.final .split', 10.24, null, 0.3)
-show('.final .cta', 10.36, 0.18); show('.final .note', 10.42, 0.18); show('.final .facts', 10.42, 0.2, 60)
+head('.final .split', 10.36, null, 0.26)
+show('.final .cta', 10.5, 0.18); show('.final .note', 10.56, 0.18); show('.final .facts', 10.52, 0.2, 60)
 T.fromTo('#prog', { scaleX: 0 }, { scaleX: 1, duration: END }, 0).fromTo('.nav', { '--sh': 0 }, { '--sh': 1, duration: 0.3 }, 0.4)
 T.set({}, {}, END)
 
@@ -191,6 +190,9 @@ let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() 
 // прогрів під заставкою: пройти таймлайн один раз, щоб шейдери й тіні були готові до першого скролу
 for (const at of [0.47, 1.3, 2.1, 3.4, 5.5, 6.5, 7.5, 10.6]) { T.time(at); world.render(1, 0.016); await new Promise((r) => requestAnimationFrame(r)) }
 T.time(0); await new Promise((r) => requestAnimationFrame(r))
+// смуга весь час іде анімацією CSS, тому не завмирає, коли браузер зайнятий моделями; тут вона плавно доходить до кінця
+const full = bar.animate([{ transform: getComputedStyle(bar).transform }, { transform: 'scaleX(1)' }], { duration: calm ? 1 : 520, easing: 'cubic-bezier(.35,0,.15,1)', fill: 'forwards' })
+await Promise.race([full.finished, new Promise((r) => setTimeout(r, 900))])
 document.body.classList.remove('loading'); scrollTo(0, 0); ScrollTrigger.refresh()
 gsap.timeline({ onComplete: () => $('.loader').remove() })
   .to('.loader svg', { scale: 0.7, autoAlpha: 0, duration: 0.45, ease: 'power2.in' }, 0.15).to(bar, { autoAlpha: 0, duration: 0.2 }, 0.15)
