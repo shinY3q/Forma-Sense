@@ -117,8 +117,8 @@ export async function createScene(canvas, anchors) {
     vertexShader: 'varying vec2 v; void main(){ v=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader: `varying vec2 v; uniform float uLit,uTime; ${LIGHT}
       void main(){ vec2 q=abs(v)-vec2(.465,.672); float sd=length(max(q,0.))+min(max(q.x,q.y),0.)-.035, y=.707-v.y;
-        float on=smoothstep(-.1,.5,uLit*1.7-y)*mix(1.,.25,smoothstep(.5,1.35,y)), o=max(sd,0.), end=1.-smoothstep(.35,.60,o);
-        float glow=(.24*exp(-o*6.)+.13*exp(-o*2.4))*end;
+        float on=uLit*uLit*(3.-2.*uLit)*mix(1.,.35,smoothstep(.3,1.4,y)), o=max(sd,0.), end=1.-smoothstep(0.,.72,o); // розгоряється з нуля разом із заливкою
+        float glow=(.06*exp(-o*5.)+.05*exp(-o*1.8))*end;
         gl_FragColor=vec4(vec3(1.),max(0.,glow*on*(1.+(lh(gl_FragCoord.xy)-.5)*.12))); }` }))
   halo.position.z = -0.02; halo.renderOrder = 1; halo.visible = false; sheets[HOT].o.add(halo)
 
