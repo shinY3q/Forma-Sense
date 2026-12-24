@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Forma Sense: голосовий пошук у документах</title>
+<meta name="description" content="Forma Sense слухає запитання й одразу відкриває потрібну сторінку документа з виділеною відповіддю.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23080808'/%3E%3Cpath d='M8 7h2.6L6.6 25H4zM15 7h2.6l-4 18H11zM22 7h2.6l-4 18H18zM29 7h0l-4 18h0z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body class="loading">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="logo" viewBox="0 0 40 24"><path d="M9 1h3.4L4.4 23H1zM18 1h3.4l-8 22H10zM27 1h3.4l-8 22H19zM36 1h3.4l-8 22H28z" fill="currentColor"/></symbol>
+<symbol id="i-user" viewBox="0 0 28 28"><circle cx="14" cy="9" r="6"/><path d="M3 26c0-6.5 4.5-10 11-10s11 3.500 11 10"/></symbol>
+<symbol id="i-down" viewBox="0 0 28 28"><path d="M14 3v14M8.500 12l5.500 5.500 5.500-5.500M3 18v4a3 3 0 0 0 3 3h16a3 3 0 0 0 3-3v-4"/></symbol>
+<symbol id="i-play" viewBox="0 0 28 28"><path d="M7 4l16 10L7 24z"/></symbol>
+<symbol id="i-mic" viewBox="0 0 28 28"><rect x="9.500" y="2" width="9" height="15" rx="4.500"/><path d="M5 13c0 5 4 8.500 9 8.500s9-3.500 9-8.500M14 21.500V26M9.500 26h9"/></symbol>
+<symbol id="i-doc" viewBox="0 0 28 28"><path d="M5 2h12l6 6v18H5zM17 2v6h6"/></symbol>
+<symbol id="i-win" viewBox="0 0 28 28"><path d="M2 5l10-1.500v10H2zM12 3.500L26 1.500v12H12zM2 13.500h10V24L2 22.500zM12 13.500h14v12.500L12 24z"/></symbol>
+<symbol id="i-copy" viewBox="0 0 28 28"><path d="M9 2h15v18H9z"/><path d="M9 7H3v19h15v-6"/></symbol>
+<symbol id="i-find" viewBox="0 0 28 28"><circle cx="17" cy="11" r="8.500"/><path d="M11 17l-9 9"/></symbol>
+<symbol id="i-up" viewBox="0 0 28 28"><path d="M5 18l9-9 9 9"/></symbol>
+<symbol id="i-dn" viewBox="0 0 28 28"><path d="M5 10l9 9 9-9"/></symbol>
+<symbol id="i-send" viewBox="0 0 28 28"><path d="M14 25V4M5 13l9-9 9 9"/></symbol>
+</defs></svg>
+
+<div class="loader" aria-hidden="true"><svg viewBox="0 0 40 24"><use href="#logo"/></svg><i></i></div>
+
+<div class="bg" aria-hidden="true">
+  <video id="v1" muted loop playsinline preload="auto" poster="./media/silk-corners.jpg" src="./media/silk-corners.mp4"></video>
+  <video id="v2" muted loop playsinline preload="auto" poster="./media/silk-wide.jpg" src="./media/silk-wide.mp4"></video>
+</div>
+<canvas id="gl" aria-hidden="true"></canvas>
+
+<header class="nav">
+  <a class="brand" href="#overview" data-go="0"><svg viewBox="0 0 40 24"><use href="#logo"/></svg>FORMA</a>
+  <nav aria-label="Головна навігація">
+    <a href="#overview" data-go="0">Огляд</a>
+    <a href="#how" data-go="3.32">Як це працює</a>
+    <a href="#pricing" data-go="9.6">Тарифи</a>
+  </nav>
+  <button class="login" data-soon="Вхід запрацює разом із запуском застосунку."><svg class="ic"><use href="#i-user"/></svg>Увійти</button>
+  <span class="line"><i id="prog"></i></span>
+</header>
+
+<main id="main">
+<section id="overview" style="--d:.8"><div class="stage">
+  <div class="hero-copy">
+    <p class="kicker"><span class="mini" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>Голосовий пошук у документах</p>
+    <h1>Forma Sense</h1>
+    <p class="lead">Слухає запитання й одразу відкриває потрібну сторінку з виділеною відповіддю.</p>
+    <div class="cta">
+      <a class="btn solid" href="#pricing" data-go="9.6"><svg class="ic"><use href="#i-down"/></svg>Спробувати безкоштовно</a>
+      <a class="btn" href="#demo" data-go="6.75"><svg class="ic"><use href="#i-play"/></svg>Демо</a>
+    </div>
+    <p class="note">15 хвилин безкоштовно · Без картки</p>
+  </div>
+  <div class="win-wrap"><div class="win" id="heroWin">
+    <div class="bar"><svg viewBox="0 0 40 24"><use href="#logo"/></svg>Forma Sense<span class="wbtn" aria-hidden="true"><i></i><i></i><i></i></span></div>
+    <div class="listen"><canvas id="heroWave"></canvas><span class="state"><svg class="ic"><use href="#i-mic"/></svg><b id="heroState">Слухаю</b></span></div>
+    <p class="heard" id="heroQ" aria-live="off"></p>
+    <div class="doc">
+      <div class="doc-bar"><svg class="ic"><use href="#i-doc"/></svg>Захист курсової.pdf
+        <span class="pager"><button id="hPrev" aria-label="Попереднє запитання"><svg class="ic"><use href="#i-up"/></svg></button><span id="hPage">8 / 24</span><button id="hNext" aria-label="Наступне запитання"><svg class="ic"><use href="#i-dn"/></svg></button></span></div>
+      <div class="doc-body" id="heroDoc"></div>
+    </div>
+  </div></div>
+  <ul class="facts"><li><svg class="ic"><use href="#i-win"/></svg>Windows 10 та 11</li><li><svg class="ic"><use href="#i-copy"/></svg>PDF, DOCX, TXT</li><li><svg class="ic"><use href="#i-find"/></svg>Пошук за змістом</li></ul>
+</div></section>
+
+<section id="voice" style="--d:2"><div class="stage">
+  <div class="voice-a">
+    <h2 class="split">Чує запитання,<br>поки його ставлять</h2>
+    <p class="speech" id="speech">А чому ви вирішили використати саме цю модель для розпізнавання української мови?</p>
+    <div class="microw"><button class="btn" id="micBtn"><svg class="ic"><use href="#i-mic"/></svg><span>Увімкнути мікрофон</span></button><p class="note" id="micNote">Скажіть щось, і хвиля відгукнеться. Звук не залишає браузер.</p></div>
+  </div>
+  <div class="voice-b"><h2 class="split">Три речі<br>за одну мить</h2><p class="lead">Формулювання може бути яким завгодно. Важливо, про що питають.</p></div>
+  <div class="tags" aria-label="Що робить застосунок">
+    <div class="tag" data-part="head"><i></i><p><b>Чує голос</b>Ловить запитання просто з мікрофона.</p></div>
+    <div class="tag" data-part="core"><i></i><p><b>Розпізнає мовлення</b>Текст з’являється в реальному часі.</p></div>
+    <div class="tag" data-part="body"><i></i><p><b>Шукає за змістом</b>Перефразування не заважає.</p></div>
+  </div>
+  <h2 class="reveal split">Ця хвиля і є ваш документ</h2>
+</div></section>
+
+<section id="how" style="--d:3.6"><div class="stage">
+  <div class="steps">
+    <article class="step"><h2 class="split">Завантажте<br>документ</h2><p>Файл із вашими запитаннями й відповідями. Нічого не треба переписувати чи форматувати.</p><p class="files"><span>PDF</span><span>DOCX</span><span>TXT</span></p></article>
+    <article class="step"><h2 class="split">Він сам<br>розкладе все<br>по місцях</h2><p>Програма наперед аналізує текст, відділяє запитання від відповідей і запам’ятовує сторінку кожної.</p></article>
+    <article class="step"><h2 class="split">Говоріть<br>як завжди</h2><p>Мовлення розпізнається в реальному часі. Натискати нічого не потрібно.</p></article>
+    <article class="step"><h2 class="split">Інші слова,<br>той самий зміст</h2>
+      <div class="map"><p class="m1">А чому ви <u data-a="1">вирішили використати</u> саме <u data-a="2">цю модель</u> для розпізнавання української мови?</p>
+      <p class="pair"><span>вирішили використати</span><i></i><b>Переваги</b></p><p class="pair"><span>цю модель</span><i></i><b>моделі Whisper</b></p></div></article>
+    <article class="step"><h2 class="split">Сторінка<br>вже відкрита</h2><p>Документ сам перегортається на потрібне місце, а відповідь виділено. Мета: до 1 секунди після запитання.</p></article>
+  </div>
+  <ol class="rail"><li><button data-go="3.32">Завантаження</button></li><li><button data-go="3.98">Аналіз</button></li><li><button data-go="4.62">Розпізнавання</button></li><li><button data-go="5.3">Пошук</button></li><li><button data-go="6.0">Відповідь</button></li></ol>
+</div></section>
+
+<section id="demo" style="--d:1.2"><div class="stage">
+  <div class="demo-head"><h2 class="split">Запитайте по-своєму</h2></div>
+  <div class="win demo-win" id="demoWin">
+    <div class="bar"><svg viewBox="0 0 40 24"><use href="#logo"/></svg>Forma Sense<span class="wbtn" aria-hidden="true"><i></i><i></i><i></i></span></div>
+    <div class="demo-body">
+      <div class="ask">
+        <form id="askForm"><label for="q">Ваше запитання до документа «Захист курсової»</label>
+          <div class="field"><input id="q" autocomplete="off" maxlength="140" placeholder="Наприклад: чи може програма щось вигадати?"><button class="go" aria-label="Знайти відповідь"><svg class="ic"><use href="#i-send"/></svg></button></div></form>
+        <div class="chips" id="chips"></div>
+        <div class="matches"><p class="mhead"><span>Найближчі за змістом</span><span id="ms"></span></p><ol id="matches"></ol></div>
+        <p class="note">У браузері працює спрощений пошук. Застосунок розпізнає голос.</p>
+      </div>
+      <div class="viewer"><div class="vbar"><button id="vPrev" aria-label="Попередня сторінка"><svg class="ic"><use href="#i-up"/></svg></button><span id="vPage">8 / 24</span><button id="vNext" aria-label="Наступна сторінка"><svg class="ic"><use href="#i-dn"/></svg></button></div>
+        <div class="book" id="book"></div><p class="sr" id="live" aria-live="polite"></p></div>
+    </div>
+  </div>
+</div></section>
+
+<section id="compare" style="--d:1.5"><div class="stage">
+  <h2 class="split big">Нічого не вигадує</h2>
+  <div class="cmp" role="table" aria-label="Порівняння зі звичайним ШІ-асистентом">
+    <div class="cr ch" role="row"><span role="columnheader"></span>
+      <div role="columnheader"><b>Звичайний ШІ-асистент</b><p class="fake" id="fake" aria-label="Приклад вигаданої відповіді">Whisper створили в Полтаві у 1987 році.</p><small>Приклад вигаданої відповіді</small></div>
+      <div role="columnheader" class="us"><b>Forma Sense</b><p>Whisper добре розпізнає українську мову навіть за наявності фонового шуму.</p><small>Захист курсової.pdf, сторінка 8</small></div></div>
+    <div class="cr" role="row"><span role="rowheader">Відповідь</span><span role="cell">Генерується</span><span role="cell" class="us">Береться з документа</span></div>
+    <div class="cr" role="row"><span role="rowheader">Вигадані відомості</span><span role="cell">Можливі</span><span role="cell" class="us">Текст оригіналу зберігається</span></div>
+    <div class="cr" role="row"><span role="rowheader">Інтернет</span><span role="cell">Часто потрібен</span><span role="cell" class="us">Можлива робота офлайн</span></div>
+    <div class="cr" role="row"><span role="rowheader">Затримка після запитання</span><span role="cell">Залежить від моделі</span><span role="cell" class="us">Мета: до 1 секунди</span></div>
+    <div class="cr" role="row"><span role="rowheader">Перехід на сторінку</span><span role="cell">Залежить від сервісу</span><span role="cell" class="us">Автоматичний</span></div>
+  </div>
+</div></section>
+
+<section id="pricing" style="--d:1.75"><div class="stage">
+  <div class="price-wrap">
+    <div class="price-head"><h2 class="split">Платіть за час,<br>який справді потрібен</h2></div>
+    <div class="plans" id="plans">
+      <button class="plan on" style="--h:52%"><span class="sk"></span><span class="pi"><span class="pn">15 хвилин</span><strong>$0</strong><span class="pd">Пробна версія. Картка не потрібна.</span></span></button>
+      <button class="plan" style="--h:61%"><span class="sk"></span><span class="pi"><span class="pn">24 години</span><strong>$1,99</strong><span class="pd">Якщо захист або виступ уже завтра.</span></span></button>
+      <button class="plan" style="--h:71%"><span class="sk"></span><span class="pi"><span class="pn">7 днів</span><strong>$4,99</strong><span class="pd">Близько $0,71 на день. Вистачить на тиждень репетицій.</span></span></button>
+      <button class="plan" style="--h:83%"><span class="sk"></span><span class="pi"><span class="pn">30 днів</span><strong>$9,99</strong><span class="pd">Близько $0,33 на день. Вистачить на всю сесію.</span></span></button>
+      <button class="plan" style="--h:100%"><span class="sk"></span><span class="pi"><span class="pn">Безстроково</span><strong>$39,99</strong><span class="pd">Один платіж, ліцензія без терміну дії.</span></span></button>
+    </div>
+  </div>
+  <div class="final">
+    <h2 class="split big">Відповідь уже у вашому документі</h2>
+    <div class="cta"><button class="btn solid" data-soon="Посилання на інсталятор з’явиться тут у день запуску."><svg class="ic"><use href="#i-down"/></svg>Спробувати безкоштовно</button><a class="btn" href="#demo" data-go="6.75"><svg class="ic"><use href="#i-play"/></svg>Демо</a></div>
+    <p class="note">15 хвилин безкоштовно · Без картки</p>
+    <footer class="facts"><span><svg class="ic"><use href="#i-win"/></svg>Windows 10 та 11</span><span><svg class="ic"><use href="#i-copy"/></svg>PDF, DOCX, TXT</span><span>© 2026 Forma</span></footer>
+  </div>
+</div></section>
+</main>
+<div class="toast" role="status" id="toast"></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
