@@ -61,13 +61,13 @@ export function createDevice(root, tex, aniso) {
   hook(mats.paper_top, 'dev-page', { uTex }, 'varying vec3 vP; uniform sampler2D uTex;',
     `float ik=texture2D(uTex,vP.xy/1.98+.5).g; diffuseColor.rgb*=mix(1.,.012,smoothstep(0.,1.,ik)*.35+ik*.65);`, 'totalEmissiveRadiance+=vec3(0.);')
   const h = new Float32Array(BARS).fill(0.05); let first = true
-  // src: характер звуку (0 розмова, 1 лекція, 2 музика, 3 замкнений цикл для відео за фазою ph), level: гучність
+  // src: характер звуку (0 розмова, 1 лекція, 2 двоє по черзі, 3 замкнений цикл для відео за фазою ph), level: гучність
   const wave = (t, dt, src, level, ph) => {
     const k = first || src === 3 ? 1 : Math.min(1, dt * 9); first = false
     for (let i = 0; i < BARS; i++) {
       const p = ph * Math.PI * 2, a = src === 3 ? Math.sin(i * 1.7 + p * 3) * 0.5 + Math.sin(i * 0.63 - p * 2) * 0.5 : Math.sin(i * 1.7 + t * 3.1) * 0.5 + Math.sin(i * 0.63 - t * 2.3) * 0.5
-      const v = src === 2 ? 0.55 + 0.45 * Math.abs(Math.sin(t * 3.4 + (i % 5) * 0.5)) * (0.7 + 0.3 * a) : src === 1 ? 0.66 + 0.2 * a : 0.80 + 0.20 * a
-      const form = src === 2 ? 0.35 + 0.45 * Math.abs(Math.sin(i * 2.4 + 0.6)) : src === 1 ? 0.16 + 0.62 * Math.exp(-(((i - 9) / 5.2) ** 2)) : SHAPE[i]
+      const v = src === 2 ? (0.58 + 0.42 * Math.tanh(Math.sin(t * 0.95) * 3) * (i < 9 ? 1 : -1)) * (0.82 + 0.18 * a) : src === 1 ? 0.66 + 0.2 * a : 0.80 + 0.20 * a
+      const form = src === 2 ? 0.10 + 0.82 * Math.exp(-(((i - (i < 9 ? 4 : 14)) / 2.7) ** 2)) * (i % 2 ? 0.86 : 1) : src === 1 ? 0.16 + 0.62 * Math.exp(-(((i - 9) / 5.2) ** 2)) : SHAPE[i]
       h[i] += (Math.max(0.012, form * 0.66 * v * (0.66 + 0.34 * level)) - h[i]) * k; uB.value[i] = h[i]
     }
   }
