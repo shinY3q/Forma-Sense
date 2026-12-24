@@ -130,7 +130,7 @@ h1{font-size:5.2rem;margin:1.2rem 0 1.4rem -.25rem;white-space:nowrap;line-heigh
 .plan{position:relative;flex:1;height:var(--h);text-align:left;color:#fff;transition:flex .7s cubic-bezier(.2,.8,.2,1),color .35s}
 .plan .sk{position:absolute;inset:0;transform:skewX(-9deg);border:1px solid rgba(255,255,255,.34);border-radius:.8rem;background:linear-gradient(170deg,rgba(38,38,38,.92),rgba(10,10,10,.94));transition:border-color .5s,box-shadow .7s;overflow:hidden}
 .plan .sk canvas{position:absolute;inset:0;width:100%;height:100%}.plan.flat .sk:after{content:'';position:absolute;inset:0;background:#fff;transform:translateY(101%);transition:transform .6s cubic-bezier(.2,.8,.2,1)}
-.plan.on{flex:1.75;color:#000;transition:flex .7s cubic-bezier(.2,.8,.2,1),color .28s .2s}.plan.on .sk{border-color:rgba(255,255,255,.62);box-shadow:0 1.5rem 5.5rem rgba(255,255,255,.20),0 0 1.4rem rgba(255,255,255,.16)}.plan.on .sk:after{transform:none}
+.plan.on{flex:1.75;color:#000;transition:flex .7s cubic-bezier(.2,.8,.2,1),color .2s .08s}.plan.on .sk{border-color:rgba(255,255,255,.62);box-shadow:0 1.5rem 5.5rem rgba(255,255,255,.20),0 0 1.4rem rgba(255,255,255,.16)}.plan.on .sk:after{transform:none}
 .pi{position:absolute;left:1.500rem;right:.6rem;bottom:1.6rem;display:flex;flex-direction:column}
 .pn{font-size:1.2rem;font-weight:500;white-space:nowrap}.plan strong{font-size:2.55rem;font-weight:600;letter-spacing:-.04em;line-height:1.15;white-space:nowrap}.plan.on strong{font-size:4.2rem}.plan strong{transition:font-size .6s cubic-bezier(.2,.8,.2,1)}
 .pd{font-size:1.06rem;line-height:1.35;height:0;opacity:0;width:15rem;transition:height .5s cubic-bezier(.2,.8,.2,1),opacity .3s}.plan.on .pd{height:4.500rem;opacity:1;margin-top:.500rem;transition-delay:0s,.2s}

@@ -92,10 +92,11 @@ export async function createScene(canvas, anchors) {
         float run=uHl*(uR[0].z+uR[1].z+uR[2].z+uR[3].z), h=0.;
         for(int i=0;i<4;i++){ vec2 q=vPg-uR[i].xy; float w=min(uR[i].z,run), e=.005; h+=smoothstep(-e,e,q.x)*(1.-smoothstep(w-e,w+e,q.x))*smoothstep(-e*.5,e*.5,q.y)*(1.-smoothstep(uR[i].w*1.022-e*.5,uR[i].w*1.022+e*.5,q.y)); run-=uR[i].z; if(run<=0.) break; }
         h=min(h,1.);
-        float sh=dot(vPg-.5,vec2(-.35,-.94)), l=0., lb=(uLit*1.08-vPg.y)/.36;
-        if(uLit>0.) l=lightFill(vec2(vPg.x,vPg.y*1.414-uTime*.004),lb,uTime,fwidth(vPg.x))*smoothstep(0.,.05,uLit);
+        float sh=dot(vPg-.5,vec2(-.35,-.94)), l=0., lb=(uLit*1.46-vPg.y)/.74;
+        if(uLit>0.) l=lightFill(vPg.x,lb,uTime)*smoothstep(0.,.05,uLit);
         vec2 lc=(vPg-vec2(.36,.30))/vec2(.75,.5); float core=exp(-dot(lc,lc));
-        float c=mix(.105+sh*.05+pg.r*.80+h*.18, .775+core*.10-pow(pg.r,.62)*.72-h*.20*(1.-pg.r), l);
+        // літери перемикаються швидше за тло, тому текст читається і всередині переходу
+        float c=mix(mix(.105+sh*.05+h*.18, .775+core*.10-h*.20, l), mix(.905,.06,smoothstep(.40,.60,l)), pow(pg.r,mix(1.,.62,l)));
         // контур рахується від форми картки, тому лишається рівним на будь-якій відстані
         vec2 bq=abs(vPg-.5)*vec2(1.,1.414)-vec2(.465,.672); float sd=length(max(bq,0.))+min(max(bq.x,bq.y),0.)-.035, fw=fwidth(sd);
         float ln=smoothstep(-.005-fw*2.2,-.002,sd), gl=exp(min(sd,0.)*26.)*(1.-l), rim=mix(.23,.66,uEdge);
@@ -117,9 +118,8 @@ export async function createScene(canvas, anchors) {
     fragmentShader: `varying vec2 v; uniform float uLit,uTime; ${LIGHT}
       void main(){ vec2 q=abs(v)-vec2(.465,.672); float sd=length(max(q,0.))+min(max(q.x,q.y),0.)-.035, y=.707-v.y;
         float on=smoothstep(-.1,.5,uLit*1.7-y)*mix(1.,.25,smoothstep(.5,1.35,y)), o=max(sd,0.), end=1.-smoothstep(.35,.60,o);
-        float glow=(.20*exp(-o*7.)+.10*exp(-o*2.6))*end, d=exp(-o*6.5)*end;
-        vec2 p=v+vec2(0.,uTime*.006); float px=fwidth(v.x), dust=grains(p,66.,d*.16,uTime,px)*.5+grains(p+5.3,34.,d*.07,uTime,px)*.7;
-        gl_FragColor=vec4(vec3(1.),(glow+dust*d)*on); }` }))
+        float glow=(.24*exp(-o*6.)+.13*exp(-o*2.4))*end;
+        gl_FragColor=vec4(vec3(1.),max(0.,glow*on*(1.+(lh(gl_FragCoord.xy)-.5)*.12))); }` }))
   halo.position.z = -0.02; halo.renderOrder = 1; halo.visible = false; sheets[HOT].o.add(halo)
 
   let W = 1, H = 1, PXW = 1, SH = 0, ratio = Math.max(2, Math.min(devicePixelRatio, 2.5)) // PXW: світових одиниць на піксель у площині z=0; SH: зсув композиції на широких екранах

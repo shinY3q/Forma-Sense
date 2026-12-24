@@ -1,27 +1,19 @@
-// Заливка світлом: суцільне сяйво, що на краю розсипається на зерна. Один шейдер для сторінки 8 і карток тарифів
+// Заливка світлом: м'яке розсіяне сяйво, що лягає шарами, як шовк на тлі. Один шейдер для сторінки 8 і карток тарифів
 export const LIGHT = `
 float lh(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
-float ln2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(lh(i),lh(i+vec2(1.,0.)),f.x),mix(lh(i+vec2(0.,1.)),lh(i+vec2(1.,1.)),f.x),f.y); }
-// шар зерен: p у ширинах картки, n зерен на ширину, dens частка ввімкнених, px розмір пікселя в тих самих одиницях
-float grains(vec2 p,float n,float dens,float t,float px){
-  float an=n*.37; vec2 g=mat2(cos(an),sin(an),-sin(an),cos(an))*p*n; g.x+=lh(vec2(floor(g.y),n))*7.; vec2 id=floor(g), f=fract(g)-.5; // повернута зсунута сітка: рядів не видно
-  float a=lh(id), b=lh(id+71.7), c=lh(id+143.3), aa=max(px*n,.02);
-  float r=mix(.13,.40,b*b), d=length(f-(vec2(b,c)-.5)*(1.-2.*r)*.9);
-  float on=smoothstep(a-.05,a+.05,dens*1.1-.05), tw=.72+.28*sin(t*(1.2+c*2.)+a*40.);
-  return on*tw*(1.-smoothstep(r-aa,r+aa*.6,d))*mix(1.,.55,smoothstep(.35,1.,aa)); }
-// b: 0 світло ще не дійшло, 1 суцільне світло
-float lightFill(vec2 p,float b,float t,float px){
-  b+=(ln2(p*4.+t*.05)-.5)*.22*smoothstep(-.3,.1,b)*(1.-smoothstep(.9,1.25,b));
-  float k=clamp(b,0.,1.), base=smoothstep(.42,1.,k), haze=k*k*.34;
-  float g=1.-(1.-grains(p,120.,smoothstep(.05,.80,k),t,px))*(1.-.95*grains(p+3.1,66.,smoothstep(-.05,.70,k)*.62,t,px))*(1.-grains(p+7.7,34.,smoothstep(-.25,.55,b)*.20,t,px));
-  return 1.-(1.-base)*(1.-haze)*(1.-g*.96); }
+float veil(float b){ b=clamp(b,0.,1.); return b*b*b*(b*(b*6.-15.)+10.); }
+// b: 0 світло ще не дійшло, 1 суцільне світло; x у ширинах картки. Три прозорі шари з плавними хвилястими краями
+float lightFill(float x,float b,float t){
+  b+=(.4-x)*.26*smoothstep(0.,.3,b); // світло падає трохи навскіс, як складки шовку
+  float l=.40*veil(b+.10*sin(x*2.3+t*.22+.4))+.34*veil(b*1.12-.04+.13*sin(x*3.1-t*.17+2.1))+.26*veil(b*.94+.03+.16*sin(x*1.7+t*.13+4.2));
+  return clamp(l+(lh(gl_FragCoord.xy)-.5)*.075*sqrt(max(l*(1.-l),0.)),0.,1.); } // дрібне зерно плівки прибирає смуги градієнта
 `
 const FRAG = `precision highp float; uniform vec2 uRes; uniform float uFill,uT,uRem; ${LIGHT}
 void main(){
   vec2 q=vec2(gl_FragCoord.x,gl_FragCoord.y)/uRem; float H=uRes.y/uRem, W=uRes.x/uRem;      // rem від лівого нижнього кута
-  float solid=min(13.4,H*.66), band=clamp(H-solid,7.5,21.), front=uFill*(solid+band);
-  float b=(front-q.y)/band; vec2 p=(q-vec2(0.,uT*.10))/23.;
-  float l=lightFill(p,b,uT,1./uRem/23.);
+  float solid=min(12.6,H*.62), band=clamp((H-solid)*1.2,13.,29.), front=uFill*(solid+band);
+  float b=(front-q.y)/band; 
+  float l=lightFill(q.x/23.,b*1.12,uT);
   float core=exp(-dot((q-vec2(W*.34,H*.16))/vec2(W*.8,H*.42),(q-vec2(W*.34,H*.16))/vec2(W*.8,H*.42)));
   float v=mix(.86,1.,core)*mix(.92,1.,smoothstep(0.,.8,b)); l*=smoothstep(0.,.06,uFill);
   gl_FragColor=vec4(vec3(v)*l,l); }`
