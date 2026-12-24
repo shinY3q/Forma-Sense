@@ -5,6 +5,7 @@ import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js'
 import { maskCanvas, layout, PW, PH } from './pages.js'
 import { PAGES } from './doc.js'
 import { blasted } from './metal.js'
+import { LIGHT } from './light.js'
 
 export const HOT = 7 // сторінка 8
 // Стан сцени. Ним керує GSAP, а рендер лише читає.
@@ -71,10 +72,11 @@ export async function createScene(canvas, anchors) {
     const t = new THREE.DataTexture(a, cv.width, cv.height, THREE.RedFormat); t.unpackAlignment = 1; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t
   }
   const geo = page.scene.getObjectByName('page').geometry, half = (geo.computeBoundingBox(), [geo.boundingBox.max.z, geo.boundingBox.max.y]), sheets = [], aniso = renderer.capabilities.getMaxAnisotropy()
+  const uTime = { value: 0 }
   for (let i = 0; i < PAGES; i++) {
     const hot = i === HOT, tex = maskTexture(i + 1, hot ? 2048 : 1280)
     tex.anisotropy = aniso
-    const u = { uTex: { value: tex }, uLit: { value: 0 }, uHl: { value: 0 }, uDim: { value: 1 }, uEdge: { value: 0 }, uBend: { value: 0 }, uGlow: { value: 0 }, uCap: { value: new THREE.Vector3() }, uFade: { value: 1 }, uR: { value: rects(hot) } }
+    const u = { uTex: { value: tex }, uLit: { value: 0 }, uHl: { value: 0 }, uDim: { value: 1 }, uEdge: { value: 0 }, uBend: { value: 0 }, uGlow: { value: 0 }, uCap: { value: new THREE.Vector3() }, uFade: { value: 1 }, uTime, uR: { value: rects(hot) } }
     const mt = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82, metalness: 0, envMapIntensity: 0.12, transparent: true })
     mt.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, u)
@@ -82,15 +84,18 @@ export async function createScene(canvas, anchors) {
         .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvPn=normal; vPg=uv; vLp=position.zy; objectNormal=normalize(objectNormal-vec3(2.*uBend*position.x*sign(normal.z)*abs(normal.z),0.,0.));')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.z+=uBend*(position.x*position.x-.08);')
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-        uniform sampler2D uTex; uniform float uLit,uHl,uDim,uEdge,uGlow; uniform vec4 uR[4]; uniform vec3 uCap; uniform float uFade; varying vec2 vPg; varying vec3 vPn; varying vec2 vLp;
-        const vec2 HALF=vec2(${half[0].toFixed(5)},${half[1].toFixed(5)});`)
+        uniform sampler2D uTex; uniform float uLit,uHl,uDim,uEdge,uGlow; uniform vec4 uR[4]; uniform vec3 uCap; uniform float uFade,uTime; varying vec2 vPg; varying vec3 vPn; varying vec2 vLp;
+        const vec2 HALF=vec2(${half[0].toFixed(5)},${half[1].toFixed(5)});
+        ${LIGHT}`)
         .replace('#include <emissivemap_fragment>', `
         vec3 pg=texture2D(uTex,vPg).rgb; float fr=step(.5,vPn.z), ed=1.-smoothstep(.3,.8,abs(vPn.z));
         float run=uHl*(uR[0].z+uR[1].z+uR[2].z+uR[3].z), h=0.;
         for(int i=0;i<4;i++){ vec2 q=vPg-uR[i].xy; float w=min(uR[i].z,run), e=.005; h+=smoothstep(-e,e,q.x)*(1.-smoothstep(w-e,w+e,q.x))*smoothstep(-e*.5,e*.5,q.y)*(1.-smoothstep(uR[i].w*1.022-e*.5,uR[i].w*1.022+e*.5,q.y)); run-=uR[i].z; if(run<=0.) break; }
         h=min(h,1.);
-        float l=smoothstep(0.,.24,uLit*1.24-vPg.y), sh=dot(vPg-.5,vec2(-.35,-.94));
-        float c=mix(.105+sh*.05+pg.r*.80+h*.18, .83+sh*.035-pow(pg.r,.62)*.74-h*.20*(1.-pg.r), l);
+        float sh=dot(vPg-.5,vec2(-.35,-.94)), l=0., lb=(uLit*1.08-vPg.y)/.36;
+        if(uLit>0.) l=lightFill(vec2(vPg.x,vPg.y*1.414-uTime*.004),lb,uTime,fwidth(vPg.x))*smoothstep(0.,.05,uLit);
+        vec2 lc=(vPg-vec2(.36,.30))/vec2(.75,.5); float core=exp(-dot(lc,lc));
+        float c=mix(.105+sh*.05+pg.r*.80+h*.18, .775+core*.10-pow(pg.r,.62)*.72-h*.20*(1.-pg.r), l);
         // контур рахується від форми картки, тому лишається рівним на будь-якій відстані
         vec2 bq=abs(vPg-.5)*vec2(1.,1.414)-vec2(.465,.672); float sd=length(max(bq,0.))+min(max(bq.x,bq.y),0.)-.035, fw=fwidth(sd);
         float ln=smoothstep(-.005-fw*2.2,-.002,sd), gl=exp(min(sd,0.)*26.)*(1.-l), rim=mix(.23,.66,uEdge);
@@ -105,6 +110,17 @@ export async function createScene(canvas, anchors) {
     }
     const g = geo.clone(); const o = new THREE.Mesh(g, mt); o.castShadow = o.receiveShadow = true; scene.add(o); sheets.push({ o, u, mt })
   }
+
+  // ореол навколо сторінки 8: світло виходить за край і теж розсипається
+  const haloU = { uLit: { value: 0 }, uTime }, halo = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 3.0), new THREE.ShaderMaterial({ uniforms: haloU, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: 'varying vec2 v; void main(){ v=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: `varying vec2 v; uniform float uLit,uTime; ${LIGHT}
+      void main(){ vec2 q=abs(v)-vec2(.465,.672); float sd=length(max(q,0.))+min(max(q.x,q.y),0.)-.035, y=.707-v.y;
+        float on=smoothstep(-.1,.5,uLit*1.7-y)*mix(1.,.25,smoothstep(.5,1.35,y)), o=max(sd,0.), end=1.-smoothstep(.35,.60,o);
+        float glow=(.20*exp(-o*7.)+.10*exp(-o*2.6))*end, d=exp(-o*6.5)*end;
+        vec2 p=v+vec2(0.,uTime*.006); float px=fwidth(v.x), dust=grains(p,66.,d*.16,uTime,px)*.5+grains(p+5.3,34.,d*.07,uTime,px)*.7;
+        gl_FragColor=vec4(vec3(1.),(glow+dust*d)*on); }` }))
+  halo.position.z = -0.02; halo.renderOrder = 1; halo.visible = false; sheets[HOT].o.add(halo)
 
   let W = 1, H = 1, PXW = 1, SH = 0, ratio = Math.max(2, Math.min(devicePixelRatio, 2.5)) // PXW: світових одиниць на піксель у площині z=0; SH: зсув композиції на широких екранах
   const RIGHT = [0, 0, 0, 1, 1, 1, 1, 1, 0]
@@ -172,7 +188,7 @@ export async function createScene(canvas, anchors) {
       u.uDim.value = d; mt.envMapIntensity = d * 0.12; u.uEdge.value = v(9) * lv; u.uGlow.value = (F0 < 1 ? 1 : F0 === 1 ? 1 - Math.min(1, k * 2.2) : 0) * lv * 0.96; u.uBend.value = F0 < 1 ? 0 : Math.sin(kc * Math.PI) * 0.32 / o.scale.z
       u.uCap.value.set(half[0] * o.scale.z, half[1] * o.scale.y, F0 < 1 ? 1 : F0 === 1 ? 1 - Math.min(1, k * 2.2) : 0)
       if (F0 <= 1) o.visible = u.uFade.value > 0.002
-      if (i === HOT) { u.uLit.value = S.lit; u.uHl.value = S.hl }
+      if (i === HOT) { u.uLit.value = haloU.uLit.value = S.lit; u.uHl.value = S.hl; halo.visible = S.lit > 0.002; o.renderOrder = halo.visible ? 2 : 0; uTime.value = t % 600 }
     })
     // мікрофон
     const m = S.mic; micG.visible = !!m.on

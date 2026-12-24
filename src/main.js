@@ -5,6 +5,7 @@ import Lenis from 'lenis'
 import { createScene, S } from './scene.js'
 import { initHero, drawHeroWave } from './hero.js'
 import { initDemo } from './demo.js'
+import { planLight } from './light.js'
 
 gsap.registerPlugin(ScrollTrigger, SplitText)
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)]
@@ -95,14 +96,14 @@ T.to(S, { f: 3, duration: 0.34, ease: 'power1.inOut' }, 3.0)
 $$('.pair').forEach((p, i) => T.fromTo(p.children[0], { opacity: 0 }, { opacity: 1, duration: 0.06 }, 5.12 + i * 0.09)
   .fromTo(p.children[1], { scaleX: 0 }, { scaleX: 1, duration: 0.14, ease: 'power2.inOut' }, 5.15 + i * 0.09)
   .fromTo(p.children[2], { opacity: 0, x: -18 }, { opacity: 1, x: 0, duration: 0.08 }, 5.25 + i * 0.09))
-T.to(S, { lit: 1, duration: 0.2 }, 5.44)
+T.to(S, { lit: 1, duration: 0.46, ease: 'sine.inOut' }, 5.36)
   .to(S, { f: 7, duration: 0.42, ease: 'power1.inOut' }, 5.58)
   .to(S, { hl: 1, duration: 0.24 }, 5.96)
 
 // 4. Демо: та сама сторінка сідає у вікно застосунку
 // перспектива стала: якщо її анімувати від нуля, вікно на старті різко вивертає
 gsap.set('#demoWin', { transformPerspective: 1800 })
-T.to(S, { lit: 0, duration: 0.2 }, 6.24)
+T.to(S, { lit: 0, duration: 0.32, ease: 'sine.inOut' }, 6.22)
   .to(S, { f: 8, duration: 0.34, ease: 'power1.inOut' }, 6.24)
   .fromTo('#demoWin', { autoAlpha: 0, scale: 0.94, y: 60 }, { autoAlpha: 1, scale: 1, y: 0, duration: 0.2, ease: 'power2.out' }, 6.42)
   .fromTo('#book', { opacity: 0 }, { opacity: 1, duration: 0.05 }, 6.6).set(S, { hotOn: 0 }, 6.66)
@@ -144,6 +145,7 @@ setInterval(() => {
 // ---------- тарифи
 const plans = $$('.plan'); const pick = (p) => plans.forEach((x) => { x.classList.toggle('on', x === p); x.setAttribute('aria-pressed', x === p) })
 plans.forEach((p) => { p.addEventListener('pointerenter', () => pick(p)); p.addEventListener('focus', () => pick(p)); p.addEventListener('click', () => { pick(p); goTo(END) }) }); pick(plans[0])
+const shine = planLight(plans)
 
 // ---------- справжній мікрофон
 const micBtn = $('#micBtn'); let audio = null
@@ -181,6 +183,7 @@ gsap.ticker.add(() => {
   const sec = n < 2.8 ? 0 : n < 6.3 ? 1 : n > 8.95 ? 2 : -1; navs.forEach((a, i) => a.classList.toggle('on', i === sec))
   const st = at.findLastIndex((a) => n >= a - 0.02); rail.forEach((r, i) => r.classList.toggle('on', i === st))
   if (n > 7.5) { if (C.paused() || C.reversed()) n > 9.2 ? C.progress(1).pause().timeScale(1) : C.play() } else if (n < 7.44 && C.progress() > 0) C.progress(0).pause()
+  if (n > 8.9 && n < 10.32) shine(t, dt, calm)
   world.adapt(ms)
   gl.style.zIndex = n > 7.1 && n < 7.88 ? 3 : 1
   world.render(t, dt)
