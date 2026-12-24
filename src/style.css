@@ -144,6 +144,19 @@ h1{font-size:5.2rem;margin:1.2rem 0 1.4rem -.25rem;white-space:nowrap;line-heigh
 .final{text-align:center}.final h2{position:absolute;left:0;right:0;top:calc(var(--t) + 28.300rem);font-size:5.200rem}.final .cta{position:absolute;left:0;right:0;top:calc(var(--t) + 36.200rem);justify-content:center}.final .note{position:absolute;left:0;right:0;top:calc(var(--t) + 41rem);color:#d0d0d0}
 .final .facts:before{content:'';position:absolute;z-index:-1;inset:-5rem calc(var(--m)*-1) 0;background:linear-gradient(transparent,rgba(5,5,5,.88) 55%)}
 
+/* Лінії вікон, які нахиляються у 3D. Лінія рівно в 1 px під кутом то яскрава, то тьмяна і рябить під час руху,
+   тому яскравість спадає на сусідні пікселі: --e середина лінії, --s її м'які краї */
+.win:after,.win .doc,.win .field,.win .chips button{--r:0 0 0 1px rgba(255,255,255,var(--s)),inset 0 0 0 1px rgba(255,255,255,var(--s));border-color:rgba(255,255,255,var(--e));box-shadow:var(--r)}
+/* контур окна лежить поверх вмісту, тому однаковий по всьому периметру */
+.win:after{content:'';position:absolute;z-index:2;inset:-1px;border:1px solid;border-radius:.9rem;pointer-events:none;--e:.45;--s:.175;border-color:rgba(255,255,255,var(--e))}
+.win{border-color:transparent;box-shadow:0 0 7rem rgba(255,255,255,.10),0 2rem 5rem rgba(0,0,0,.7)}
+.win .doc{--e:.14;--s:.05}.win .field{--e:.32;--s:.1}.win .field:focus-within{--e:.8;--s:.36}.win .chips button{--e:.17;--s:.055}.win .chips button:hover{--e:.8;--s:.36}
+.win .bar{border-bottom-color:rgba(255,255,255,.115);box-shadow:0 1px rgba(255,255,255,.055),inset 0 -1px rgba(255,255,255,.055)}
+.win #matches li,.win #matches p{border-top-color:rgba(255,255,255,.1);box-shadow:0 -1px rgba(255,255,255,.05),inset 0 1px rgba(255,255,255,.05)}.win #matches li p{border-top:0;box-shadow:none}
+.win .viewer{border-left-color:rgba(255,255,255,.1);box-shadow:-1px 0 rgba(255,255,255,.05),inset 1px 0 rgba(255,255,255,.05)}
+.win .leaf{box-shadow:0 0 0 1px rgba(255,255,255,.15),0 0 0 2px rgba(255,255,255,.07),0 1rem 3rem rgba(0,0,0,.5)}
+.win .wbtn i:nth-child(1):after,.win .wbtn i:nth-child(3):before,.win .wbtn i:nth-child(3):after{height:1.5px;opacity:.85}.win .wbtn i:nth-child(1):after{height:2px;opacity:.62}.win .wbtn i:nth-child(2){border-width:1.5px;border-color:rgba(255,255,255,.8)}
+
 .loader{position:fixed;inset:0;z-index:20;background:var(--k);display:grid;place-content:center;justify-items:center;gap:1.8rem}.loader svg{width:6rem;height:3.6rem}.loader i{width:9rem;height:1px;background:#fff;transform:scaleX(0);transform-origin:left;will-change:transform;animation:load 9s cubic-bezier(.16,.55,.2,1) forwards}@keyframes load{to{transform:scaleX(.94)}}
 .toast{position:fixed;z-index:15;left:50%;bottom:7rem;transform:translate(-50%,40%);opacity:0;visibility:hidden;background:#fff;color:#000;padding:1rem 1.500rem;border-radius:.7rem;font-weight:500;transition:transform .55s cubic-bezier(.2,.8,.2,1),opacity .3s,visibility .55s}.toast.show{visibility:visible;opacity:1;transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){.mini i{animation:none;transform:scaleY(.6)}}
