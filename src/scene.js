@@ -19,7 +19,7 @@ const BASE = import.meta.env.BASE_URL
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 const ease = (t) => t * t * t * (t * (t * 6 - 15) + 10)
 
-export async function createScene(canvas, anchors) {
+export async function createScene(canvas, anchors, mob = null) {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' })
   renderer.toneMapping = THREE.NeutralToneMapping
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap
@@ -34,16 +34,16 @@ export async function createScene(canvas, anchors) {
   scene.environmentIntensity = 0.9
   // головне світло: прожектор ліворуч згори, як на шовку. Від нього всі тіні
   const key = new THREE.SpotLight(0xffffff, 420, 0, 0.52, 1, 2); key.position.set(-5, 6.5, 9); key.target.position.set(1.2, -0.1, -0.5)
-  key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.camera.near = 4; key.shadow.camera.far = 22; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.024; key.shadow.radius = 10
+  key.castShadow = true; key.shadow.mapSize.setScalar(mob ? 1024 : 2048); key.shadow.camera.near = 4; key.shadow.camera.far = 22; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.024; key.shadow.radius = 10
   scene.add(key, key.target)
   // стіна зі світловою плямою: приймає тіні й тримає об'єкти в просторі
   const wallM = new THREE.MeshStandardMaterial({ color: 0x4c4c4c, roughness: 0.95, metalness: 0, transparent: true, envMapIntensity: 0, depthWrite: false, dithering: true })
-  const wallU = { uC: { value: new THREE.Vector2(0.5, 0.5) }, uA: { value: 0 } }
+  const wallU = { uC: { value: new THREE.Vector2(0.5, 0.5) }, uA: { value: 0 }, uR: { value: mob ? 2.5 : 4.6 } }
   wallM.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, wallU)
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=position.xy;')
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vW; uniform vec2 uC; uniform float uA;')
-      .replace('#include <map_fragment>', 'float rd=length((vW-uC)*vec2(.8,1.)); diffuseColor.a*=uA*pow(smoothstep(4.6,0.,rd),1.5);')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vW; uniform vec2 uC; uniform float uA,uR;')
+      .replace('#include <map_fragment>', 'float rd=length((vW-uC)*vec2(.8,1.)); diffuseColor.a*=uA*pow(smoothstep(uR,0.,rd),1.5);')
   }
   const wall = new THREE.Mesh(new THREE.PlaneGeometry(40, 24), wallM); wall.position.z = -3.4; wall.receiveShadow = true; wall.renderOrder = -2; scene.add(wall)
   // невидима похила площина у фіналі: тінь логотипа лягає на шовк
@@ -53,6 +53,7 @@ export async function createScene(canvas, anchors) {
   const M = mic.scene, part = (n) => M.getObjectByName(n)
   const P = { head: part('g_head'), caps: part('g_capsule'), core: part('g_core'), body: part('g_body'), mount: part('g_mount') }
   const micG = new THREE.Group(); M.position.y = 0.3; micG.add(M); scene.add(micG)
+  if (mob) for (const n of ['stand', 'arm']) M.getObjectByName(n).visible = false // на телефоні під мікрофоном текст, тому без стійки
   const soft = new Set()
   // анодований метал після піскоструменю: [шорсткість, металевість, колір, сила зерна]
   const METAL = { body_black: [0.44, 0.9, 0x6c6c6c, 0.26], steel: [0.4, 1, 0xc5c5c5, 0.2], dark_steel: [0.46, 0.92, 0x5f5f5f, 0.22], grille: [0.46, 1, 0xa9a9a9, 0], membrane: [0.42, 1, 0xb8b8b8, 0.12], rubber: [0.9, 0, 0x0a0a0a, 0] }
@@ -74,7 +75,7 @@ export async function createScene(canvas, anchors) {
   const geo = page.scene.getObjectByName('page').geometry, half = (geo.computeBoundingBox(), [geo.boundingBox.max.z, geo.boundingBox.max.y]), sheets = [], aniso = renderer.capabilities.getMaxAnisotropy()
   const uTime = { value: 0 }
   for (let i = 0; i < PAGES; i++) {
-    const hot = i === HOT, tex = maskTexture(i + 1, hot ? 2048 : 1280)
+    const hot = i === HOT, tex = maskTexture(i + 1, mob ? (hot ? 1536 : 640) : hot ? 2048 : 1280)
     tex.anisotropy = aniso
     const u = { uTex: { value: tex }, uLit: { value: 0 }, uHl: { value: 0 }, uDim: { value: 1 }, uEdge: { value: 0 }, uBend: { value: 0 }, uGlow: { value: 0 }, uCap: { value: new THREE.Vector3() }, uFade: { value: 1 }, uTime, uR: { value: rects(hot) } }
     const mt = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82, metalness: 0, envMapIntensity: 0.12, transparent: true })
@@ -122,16 +123,16 @@ export async function createScene(canvas, anchors) {
         gl_FragColor=vec4(vec3(1.),max(0.,glow*on*(1.+(lh(gl_FragCoord.xy)-.5)*.12))); }` }))
   halo.position.z = -0.02; halo.renderOrder = 1; halo.visible = false; sheets[HOT].o.add(halo)
 
-  let W = 1, H = 1, PXW = 1, SH = 0, ratio = Math.max(2, Math.min(devicePixelRatio, 2.5)) // PXW: світових одиниць на піксель у площині z=0; SH: зсув композиції на широких екранах
+  let W = 1, H = 1, PXW = 1, SH = 0, ratio = mob ? Math.min(devicePixelRatio, 2) : Math.max(2, Math.min(devicePixelRatio, 2.5)) // PXW: світових одиниць на піксель у площині z=0; SH: зсув композиції на широких екранах
   const RIGHT = [0, 0, 0, 1, 1, 1, 1, 1, 0]
   const px = (x, y) => [(x - W / 2) * PXW, (H / 2 - y) * PXW]
   const A = { wave: null, view: null }
   function resize() {
-    W = innerWidth; H = innerHeight; renderer.setPixelRatio(ratio); renderer.setSize(W, H, false)
+    W = innerWidth; H = mob ? mob.height() : innerHeight; renderer.setPixelRatio(ratio); renderer.setSize(W, H, false)
     const cs = getComputedStyle(document.documentElement), rem = parseFloat(cs.fontSize), m = document.querySelector('.nav').offsetLeft
     PXW = 5.984 / 945 * 16 / rem; cam.fov = THREE.MathUtils.radToDeg(2 * Math.atan(H * PXW / 24)); cam.aspect = W / H; cam.updateProjectionMatrix()
     SH = Math.max(0, W / 2 - m - 41.25 * rem) * PXW * 0.7
-    A.wave = anchors.wave(); A.view = anchors.view()
+    if (mob) mob.measure({ px, PXW, half, W, H }); else { A.wave = anchors.wave(); A.view = anchors.view() }
   }
   const amp = (i, t) => {
     const c = (i - 11.5) / 11.5
@@ -158,7 +159,8 @@ export async function createScene(canvas, anchors) {
     hidden = false
     // аркуші
     const F0 = Math.min(Math.floor(S.f), FORM.length - 2), fr = S.f - F0
-    sheets.forEach(({ o, u, mt }, i) => {
+    if (mob) mob.sheets(sheets, t, { haloU, halo, uTime })
+    else sheets.forEach(({ o, u, mt }, i) => {
       o.visible = pagesOn && !(i === HOT && !S.hotOn && S.f > 7.9); if (!o.visible) return
       const st = 0.55, ord = F0 === 1 ? Math.abs(i - 11.5) / 11.5 : F0 >= 5 ? Math.abs(i - HOT) / 16 : i / 23
       const k = F0 === 7 && i === HOT ? fr : F0 === 5 ? ease(clamp(fr / 0.6)) : F0 === 6 ? ease(clamp(fr * 1.5 - 0.12 * ord)) : ease(clamp(fr * (1 + st) - st * ord)), a = FORM[F0](i, t), b = k > 0 || (F0 >= 2 && F0 <= 4) ? FORM[F0 + 1](i, t) : a
@@ -203,9 +205,9 @@ export async function createScene(canvas, anchors) {
     const g = S.logo; L.visible = !!g.on
     if (g.on) bars.forEach((b, k) => {
       if (g.mode === 0) {
-        const q = clamp(g.p * 1.36 - k * 0.12), x = lerp(16, -16, q)
+        const q = clamp(g.p * 1.36 - k * 0.12), x = mob ? lerp(7.5, -7.5, q) : lerp(16, -16, q)
         L.scale.setScalar(1); L.position.set(0, 0, 0); L.rotation.set(0, 0, 0)
-        b.position.set(x, 0, 2 + k * 0.4); b.scale.set(14, 9, 3); b.rotation.y = lerp(0.9, -0.9, q)
+        b.position.set(x, 0, 2 + k * 0.4); b.scale.set(mob ? 6 : 14, 9, 3); b.rotation.y = lerp(0.9, -0.9, q)
       } else {
         const q = ease(clamp(g.p * 1.45 - k * 0.15)); L.scale.setScalar(g.s); L.position.set(0, g.y, 0)
         L.rotation.set(0.1 - S.my * 0.14, g.ry - 0.34 + S.mx * 0.45, 0)
@@ -216,8 +218,8 @@ export async function createScene(canvas, anchors) {
     const fin = !!g.on && g.mode === 1, wipe = g.on && g.mode === 0
     // перехід до фіналу відбувається, поки логотип ще за кадром: світло стає на місце одразу, а не доїжджає
     const q3 = fin === wasFin ? Math.min(1, dt * 3) : 1; wasFin = fin; key.position.x += ((fin ? 3.2 : -5) + S.mx * 1.6 - key.position.x) * q3; key.position.y += ((fin ? 9.5 : 6.5) + S.my * 1.2 - key.position.y) * q3; key.position.z += ((fin ? 5.5 : 9) - key.position.z) * q3
-    key.target.position.set(fin ? 0 : 1.2 + SH, fin ? 0.6 : -0.1, -0.5); key.intensity = fin ? 300 : wipe ? 160 : 420
-    wall.visible = S.wall > 0.01; wallU.uA.value = S.wall; wallU.uC.value.set((m.on ? m.x * 1.25 : 2.3) + SH, 0.25)
+    key.target.position.set(fin || mob ? 0 : 1.2 + SH, fin ? 0.6 : -0.1, -0.5); key.intensity = fin ? 300 : wipe ? 160 : 420
+    wall.visible = S.wall > 0.01; wallU.uA.value = S.wall; mob ? wallU.uC.value.set(S.wx ?? 0, S.wy ?? 0) : wallU.uC.value.set((m.on ? m.x * 1.25 : 2.3) + SH, 0.25)
     silkSh.visible = !!fin; key.shadow.radius = fin ? 16 : 10; silkSh.material.opacity = 0.5 * clamp(g.p * 1.4 - 0.3)
     scene.environmentRotation.y = S.mx * 0.3 + Math.sin(t * 0.12) * 0.25
     renderer.render(scene, cam)
