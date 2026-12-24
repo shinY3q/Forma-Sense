@@ -92,6 +92,9 @@ html.mob{font-size:clamp(90%,4.1026vw,110%);background:#000;overflow-x:clip;-web
 .m-src>.m-text{margin-top:1.25rem}
 
 /* запитання */
+.m-veil{padding:calc(env(safe-area-inset-top) + 7.300rem) 0 0}.m-veil .m-lead{margin-top:1rem}.m-eye{position:relative;height:18.500rem;margin:.6rem calc(50% - 50vw) 0;overflow:clip}.m-eye video{position:absolute;left:50%;top:50%;height:100%;width:auto;aspect-ratio:936/768;max-width:none;transform:translate(-50%,-50%)}
+.mob .fw mark{padding:0;margin:.5rem 0;background:#fff}
+.m-veil .scrs{position:static;gap:.75rem;margin-top:.4rem}.m-veil .scr{min-width:0}.m-veil .scr>div{zoom:.6}.m-veil .scr figcaption{margin-top:.6rem;font-size:.86rem;color:var(--g)}
 .m-faq{padding:calc(env(safe-area-inset-top) + 7.300rem) 0 0}
 .m-list{margin-top:1.35rem}.m-list details{border-bottom:1px solid rgba(255,255,255,.17)}
 .m-list summary{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:3.9rem;font-size:.97rem;font-weight:500;letter-spacing:-.035em;list-style:none;cursor:pointer}.m-list summary::-webkit-details-marker{display:none}
@@ -147,7 +150,7 @@ html.mob.held{overflow:hidden}
 .m-chosen{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;margin-top:1rem;letter-spacing:-.035em}.m-chosen b{font-weight:600}.m-chosen span{display:flex;align-items:center;gap:.7rem;font-size:.875rem;color:var(--g)}
 .m-url{display:block;width:100%;height:max(44px,2.85rem);margin:.5rem 0 .85rem;padding:0 .9rem;border-radius:.85rem;background:#09090a;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15);font-size:.9rem;letter-spacing:-.02em;color:#c9c9ce;text-overflow:clip;outline-offset:0}
 .m-acts{display:flex;gap:.5rem}.m-share{display:grid;place-items:center;flex:none;width:3.3rem;height:3.3rem;border-radius:1rem;background:#28282b;transition:transform .45s var(--out)}.m-share:active{transform:scale(.94)}.m-share .ic{width:1.2rem;height:1.2rem}#mStat{margin-top:.75rem}
-.m-mic{display:block;width:auto;height:min(16rem,31svh);margin:.4rem auto 0;box-sizing:content-box;padding:0 5.500rem;background:radial-gradient(closest-side,rgba(130,130,138,.36),rgba(70,70,76,.14) 60%,transparent)}
+.m-mic{display:block;width:auto;height:min(16rem,31svh);margin:.4rem auto 0;box-sizing:content-box;padding:0 3.200rem;background:radial-gradient(closest-side,rgba(130,130,138,.36),rgba(70,70,76,.14) 60%,transparent)}
 .m-eq{display:block;width:100%;max-width:18.500rem;height:3.200rem;margin:1rem auto 0}
 [data-panel=voice] .m-btn,[data-panel=login] .m-btn{margin-top:1.5rem}
 

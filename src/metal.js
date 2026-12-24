@@ -48,6 +48,24 @@ export function blasted(aniso) {
   }
 }
 
+// Шліфований метал: те саме зерно, витягнуте вздовж контуру предмета. Для деталей без розгортки (flat) штрихи йдуть по горизонталі
+let shared
+export function brushed(aniso) {
+  shared ??= { value: map(aniso) }
+  return (m, amount, flat = false) => {
+    m.onBeforeCompile = (s) => {
+      s.uniforms.uGrain = shared; s.uniforms.uAmt = { value: amount }
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vBr;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvBr=${flat ? 'position.xy' : 'uv'};`)
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vBr; uniform sampler2D uGrain; uniform float uAmt;')
+        .replace('#include <color_fragment>', `#include <color_fragment>
+        vec4 g1=texture2D(uGrain,vBr*vec2(.045,.8))*2.-1., g2=texture2D(uGrain,vBr*vec2(.018,.36)+.37)*2.-1.; float gs=g1.b*.7+g2.b*.9;
+        diffuseColor.rgb*=1.+uAmt*gs;`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor*(1.-uAmt*gs*.6),.05,1.);')
+    }
+    m.customProgramCacheKey = () => 'brushed' + flat
+  }
+}
+
 // Чорний полірований метал для логотипа у фіналі. Блики йдуть по фасці й рахуються від її нормалі:
 // товщина лінії не буває меншою за піксель, тому вона рівна й без сходинок під будь-яким кутом
 export function inked(m) {

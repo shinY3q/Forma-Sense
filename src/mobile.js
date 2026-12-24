@@ -24,7 +24,7 @@ const quiet = () => document.hidden || !!sheet?.name
 const film = (v) => { if (!v || calm.matches || navigator.connection?.saveData) return; if (!v.src) v.src = `./media/${v.dataset.film}.mp4`; v.play().catch(() => {}) } // без автовідтворення лишається перший кадр
 const sync = () => {
   const q = quiet(); wave?.run(!q && seen.has('mScene')); eq.run(!document.hidden && sheet?.name === 'voice')
-  for (const v of $$('video')) { const on = !q && (v.closest('#mTrack') ? seen.has('mTrack') && v === steps.video : seen.has('mFinal')); if (on) film(v); else if (!v.paused) v.pause() }
+  for (const v of $$('video')) { const on = !q && (v.closest('#mTrack') ? seen.has('mTrack') && v === steps.video : seen.has(v.closest('section').id)); if (on) film(v); else if (!v.paused) v.pause() }
 }
 // після оновлення сторінка лишається на тому самому місці й кроці
 const kept = keepPlace('fs-place-m', () => ({ y: scrollY, step: steps.cur }))
@@ -108,9 +108,9 @@ if (!calm.matches) {
   const rv = new IntersectionObserver((l) => { let n = 0; for (const e of l) if (e.isIntersecting || e.boundingClientRect.top < 0) { e.target.style.setProperty('--i', n++); e.target.classList.add('in'); rv.unobserve(e.target); if (e.target.matches('.m-btn')) setTimeout(() => e.target.classList.add('done'), 1400) } }, { rootMargin: '0px 0px -2% 0px' })
   $$('.m-rv').forEach((e) => rv.observe(e))
 }
-for (const id of ['mScene', 'mTrack', 'mFinal']) io.observe(document.getElementById(id))
+for (const id of ['mScene', 'mTrack', 'mVeil', 'mFinal']) io.observe(document.getElementById(id))
 
-// ---------- адреса з якорем: тарифи, демо й мікрофон тепер у панелях
+// ---------- адреса з якорем: тарифи, демо й голос тепер у панелях
 const PANEL = { '#pricing': 'plans', '#demo': 'demo', '#voice': 'voice' }
 if (kept) requestAnimationFrame(() => { if (Math.abs(scrollY - kept.y) > 2) scrollTo({ top: kept.y, behavior: 'instant' }) })
 else if (PANEL[location.hash]) sheet.open(PANEL[location.hash], $('.m-burger'))

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Forma Sense: голосовий пошук у документах</title>
-<meta name="description" content="Forma Sense слухає запитання й одразу відкриває потрібну сторінку документа з виділеною відповіддю.">
+<meta name="description" content="Forma Sense слухає вікно дзвінка й одразу відкриває сторінку вашого документа з виділеною відповіддю.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23080808'/%3E%3Cpath d='M8 7h2.6L6.6 25H4zM15 7h2.6l-4 18H11zM22 7h2.6l-4 18H18zM29 7h0l-4 18h0z' fill='%23fff'/%3E%3C/svg%3E">
 <meta name="theme-color" content="#050505">
 <script>window.MOB=matchMedia('(max-width:899px),(pointer:coarse) and (max-height:480px)');if(MOB.matches)document.documentElement.classList.add('mob')</script>
@@ -57,27 +57,28 @@
   <nav aria-label="Головна навігація">
     <a href="#overview" data-go="0">Огляд</a>
     <a href="#how" data-go="3.32">Як це працює</a>
-    <a href="#pricing" data-go="9.6">Тарифи</a>
+    <a href="#pricing" data-go="11.1">Тарифи</a>
   </nav>
   <button class="login" data-soon="Вхід запрацює разом із запуском застосунку."><svg class="ic"><use href="#i-user"/></svg><span>Увійти</span></button>
   <span class="line"><i id="prog"></i></span>
 </header>
+<div id="scrub" role="slider" tabindex="0" aria-label="Прокрутка сторінки" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><canvas aria-hidden="true"></canvas><span aria-hidden="true"></span></div>
 
 <main id="main">
 <section id="overview" style="--d:.8"><div class="stage">
   <div class="hero-copy">
     <p class="kicker"><span class="mini" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>Голосовий пошук у документах</p>
     <h1>Forma Sense</h1>
-    <p class="lead">Слухає запитання й одразу відкриває потрібну сторінку з виділеною відповіддю.</p>
+    <p class="lead">Слухає вікно дзвінка й одразу відкриває сторінку з виділеною відповіддю.</p>
     <div class="cta">
-      <a class="btn solid" href="#pricing" data-go="9.6"><svg class="ic"><use href="#i-down"/></svg>Спробувати безкоштовно</a>
+      <a class="btn solid" href="#pricing" data-go="11.1"><svg class="ic"><use href="#i-down"/></svg>Спробувати безкоштовно</a>
       <a class="btn play" href="#demo" data-go="6.75"><svg class="ic"><use href="#i-play"/></svg>Демо</a>
     </div>
     <p class="note">15 хвилин безкоштовно · Без картки</p>
   </div>
   <div class="win-wrap"><div class="win" id="heroWin">
-    <div class="bar"><svg viewBox="0 0 40 24"><use href="#logo"/></svg>Forma Sense<span class="wbtn" aria-hidden="true"><i></i><i></i><i></i></span></div>
-    <div class="listen"><canvas id="heroWave"></canvas><span class="state"><svg class="ic"><use href="#i-mic"/></svg><b id="heroState">Слухаю</b></span></div>
+    <div class="bar"><svg viewBox="0 0 40 24"><use href="#logo"/></svg>Forma Sense<div class="src"><button type="button" id="heroSrc" aria-haspopup="true" aria-expanded="false" aria-controls="heroMenu"><small>Слухає</small><b>Zoom</b><svg class="ic" aria-hidden="true"><use href="#i-dn"/></svg></button><div id="heroMenu" role="group" aria-label="Програма, яку слухати"><button type="button" aria-pressed="true">Zoom</button><button type="button" aria-pressed="false">Google Meet</button><button type="button" aria-pressed="false">Браузер</button></div></div><span class="wbtn" aria-hidden="true"><i></i><i></i><i></i></span></div>
+    <div class="listen"><canvas id="heroWave"></canvas><span class="state"><svg class="ic"><use href="#i-voice"/></svg><b id="heroState">Слухаю</b></span></div>
     <p class="heard" id="heroQ" aria-live="off"></p>
     <div class="doc">
       <div class="doc-bar"><svg class="ic"><use href="#i-doc"/></svg>Захист курсової.pdf
@@ -92,13 +93,13 @@
   <div class="voice-a">
     <h2 class="split">Чує запитання,<br>поки його ставлять</h2>
     <p class="speech" id="speech">А чому ви вирішили використати саме цю модель для розпізнавання української мови?</p>
-    <div class="microw"><button class="btn" id="micBtn"><svg class="ic"><use href="#i-mic"/></svg><span>Увімкнути мікрофон</span></button><p class="note" id="micNote">Скажіть щось, і хвиля відгукнеться. Звук не залишає браузер.</p></div>
+    <div class="srcrow"><p class="note" id="srcLab">Оберіть програму, яку слухати</p><div class="srcs" id="srcs" role="group" aria-labelledby="srcLab"><button type="button" aria-pressed="true"><i></i>Дзвінок у Zoom</button><button type="button" aria-pressed="false"><i></i>Лекція в браузері</button><button type="button" aria-pressed="false"><i></i>Музика</button></div></div>
   </div>
   <div class="voice-b"><h2 class="split">Три речі<br>за одну мить</h2><p class="lead">Формулювання може бути яким завгодно. Важливо, про що питають.</p></div>
   <div class="tags" aria-label="Що робить застосунок">
-    <div class="tag" data-part="head"><i></i><p><b>Чує голос</b>Ловить запитання просто з мікрофона.</p></div>
-    <div class="tag" data-part="core"><i></i><p><b>Розпізнає мовлення</b>Текст з’являється в реальному часі.</p></div>
-    <div class="tag" data-part="body"><i></i><p><b>Шукає за змістом</b>Перефразування не заважає.</p></div>
+    <div class="tag" data-part="screen"><i></i><p><b>Чує вікно дзвінка</b>Слухає лише ту програму, яку ви обрали.</p></div>
+    <div class="tag" data-part="board"><i></i><p><b>Розпізнає мовлення</b>Текст з’являється в реальному часі.</p></div>
+    <div class="tag" data-part="tray"><i></i><p><b>Шукає за змістом</b>Перефразування не заважає.</p></div>
   </div>
   <div class="rv"><h2 class="reveal split">Ця хвиля і є ваш документ</h2>
     </div>
@@ -109,7 +110,7 @@
     <article class="step"><h2 class="split">Завантажте<br>документ</h2><p>Файл із вашими запитаннями й відповідями. Нічого не треба переписувати чи форматувати.</p><p class="files"><span>PDF</span><span>DOCX</span><span>TXT</span></p></article>
     <article class="step"><h2 class="split">Він сам<br>розкладе все<br>по місцях</h2><p>Програма наперед аналізує текст, відділяє запитання від відповідей і запам’ятовує сторінку кожної.</p>
       </article>
-    <article class="step"><h2 class="split">Говоріть<br>як завжди</h2><p>Мовлення розпізнається в реальному часі. Натискати нічого не потрібно.</p>
+    <article class="step"><h2 class="split">Викладач питає,<br>Forma чує</h2><p>Мовлення розпізнається в реальному часі. Натискати нічого не потрібно.</p>
       </article>
     <article class="step"><h2 class="split">Інші слова,<br>той самий зміст</h2>
       <div class="map"><p class="m1">А чому ви <u data-a="1">вирішили використати</u> саме <u data-a="2">цю модель</u> для розпізнавання української мови?</p>
@@ -119,7 +120,7 @@
   <ol class="rail"><li><button data-go="3.32">Завантаження</button></li><li><button data-go="3.98">Аналіз</button></li><li><button data-go="4.62">Розпізнавання</button></li><li><button data-go="5.3">Пошук</button></li><li><button data-go="6.0">Відповідь</button></li></ol>
 </div></section>
 
-<section id="demo" style="--d:1.2"><div class="stage">
+<section id="demo" style="--d:2.7"><div class="stage">
   <div class="demo-head"><h2 class="split">Запитайте по-своєму</h2></div>
   <div class="win demo-win" id="demoWin">
     <div class="bar"><svg viewBox="0 0 40 24"><use href="#logo"/></svg>Forma Sense<span class="wbtn" aria-hidden="true"><i></i><i></i><i></i></span></div>
@@ -134,6 +135,13 @@
       <div class="viewer"><div class="vbar"><button id="vPrev" aria-label="Попередня сторінка"><svg class="ic"><use href="#i-up"/></svg></button><span id="vPage">8 / 24</span><button id="vNext" aria-label="Наступна сторінка"><svg class="ic"><use href="#i-dn"/></svg></button></div>
         <div class="book" id="book"></div><p class="sr" id="live" aria-live="polite"></p></div>
     </div>
+  </div>
+  <div class="veil">
+    <div class="veil-t"><h2 class="split">Вікно бачите<br>лише ви</h2><p class="lead">Показуєте презентацію? Глядачі бачать слайди, а ваші нотатки у Forma лишаються перед вами.</p>
+      <button type="button" class="sw" id="veilSw" role="switch" aria-checked="false"><i></i>Сховати від демонстрації</button>
+      <p class="note">Windows 10 версії 2004 і новіші. Значок на панелі завдань лишається видимим.</p></div>
+    <div class="veil-v"><div id="eyeBox" aria-hidden="true"></div>
+      <div class="scrs"><figure class="scr you"><div><div class="slide"><svg viewBox="0 0 40 24"><use href="#logo"/></svg><b>Захист курсової</b><i></i><i></i><i></i><span><u></u><u></u><u></u><u></u><u></u></span></div><div class="fw"><p><svg viewBox="0 0 40 24"><use href="#logo"/></svg><em></em><em></em><em></em><em></em><em></em><em></em><em></em></p><i></i><mark></mark><i></i></div></div><figcaption>Ваш екран</figcaption></figure><figure class="scr they"><div><div class="slide"><svg viewBox="0 0 40 24"><use href="#logo"/></svg><b>Захист курсової</b><i></i><i></i><i></i><span><u></u><u></u><u></u><u></u><u></u></span></div><div class="fw"><p><svg viewBox="0 0 40 24"><use href="#logo"/></svg><em></em><em></em><em></em><em></em><em></em><em></em><em></em></p><i></i><mark></mark><i></i></div></div><figcaption>Бачать глядачі</figcaption></figure></div></div>
   </div>
 </div></section>
 
@@ -202,12 +210,12 @@
   <div class="m-track" id="mTrack" aria-live="off">
     <article class="m-slide on" aria-label="Крок 1 з 5"><div class="m-vis v-file" aria-hidden="true"><div class="m-stack"><i></i><i></i><div class="m-doc"><svg viewBox="0 0 40 24"><use href="#logo"/></svg><b>Захист<br>курсової</b><span>PDF<em>·</em>24 с.</span></div></div></div><h3>Додайте документ</h3><p>Виберіть PDF, DOCX або TXT. Переписувати запитання й&nbsp;відповіді не&nbsp;потрібно.</p></article>
     <article class="m-slide" aria-label="Крок 2 з 5"><div class="m-vis v-grid" aria-hidden="true"><div class="m-pages"><!--@pages-grid--></div></div><h3>Кожна відповідь на&nbsp;місці</h3><p>Forma розпізнає пари запитань і відповідей та запам’ятовує сторінки.</p></article>
-    <article class="m-slide" aria-label="Крок 3 з 5"><div class="m-vis v-film"><video data-film="mic" poster="./media/mic-still.webp" width="936" height="768" muted loop playsinline preload="none" disablepictureinpicture aria-label="Мікрофон Forma Sense з матового металу"></video></div><h3>Говоріть як завжди</h3><p>Мікрофон комп’ютера вловлює запитання. Forma перетворює мовлення на&nbsp;текст.</p></article>
+    <article class="m-slide" aria-label="Крок 3 з 5"><div class="m-vis v-film"><video data-film="device" poster="./media/device-still.webp" width="936" height="768" muted loop playsinline preload="none" disablepictureinpicture aria-label="Вікно Forma Sense зі звуковою хвилею"></video></div><h3>Викладач питає, Forma чує</h3><p>Виберіть вікно дзвінка на&nbsp;комп’ютері. Forma слухає його й&nbsp;перетворює мовлення на&nbsp;текст.</p></article>
     <article class="m-slide" aria-label="Крок 4 з 5"><div class="m-vis v-film"><video data-film="wave" poster="./media/wave-still.webp" width="936" height="768" muted loop playsinline preload="none" disablepictureinpicture aria-label="Звукова хвиля переходить у сторінки документа"></video></div><h3>Інші слова, той самий зміст</h3><p>«Чому обрали Whisper?» відповідає розділу «Переваги моделі Whisper».</p></article>
     <article class="m-slide" aria-label="Крок 5 з 5"><div class="m-vis v-ans"><div class="m-paper"><!--@paper--></div></div><h3>Сторінку відкрито</h3><p>Потрібний уривок виділено в&nbsp;оригіналі. Ви&nbsp;бачите відповідь разом із&nbsp;контекстом.</p></article>
   </div>
   <div class="m-ctl"><button type="button" id="mPrev" aria-label="Попередній крок"><svg class="ic" aria-hidden="true"><use href="#i-left"/></svg></button><span class="m-dots" id="mDots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><b></b></span><button type="button" id="mNext" aria-label="Наступний крок"><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button></div>
-  <button type="button" class="m-text" data-sheet="voice" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg>Як працює мікрофон</button>
+  <button type="button" class="m-text" data-sheet="voice" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-voice"/></svg>Що слухає Forma</button>
 </section>
 
 <section class="m-src" id="compare">
@@ -219,6 +227,14 @@
   <button type="button" class="m-text left" data-sheet="demo" aria-haspopup="dialog">Спробувати на прикладі<svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button>
 </section>
 
+<section class="m-veil" id="mVeil">
+  <p class="m-kick m-rv"><svg class="ic" aria-hidden="true"><use href="#i-pc"/></svg>Демонстрація екрана</p>
+  <h2 class="m-rv">Вікно бачите лише ви</h2>
+  <p class="m-lead m-rv">Глядачі бачать слайди, а&nbsp;ваші нотатки у&nbsp;Forma лишаються перед вами.</p>
+  <div class="m-eye m-rv"><video data-film="eye" poster="./media/eye-still.webp" width="936" height="768" muted loop playsinline preload="none" disablepictureinpicture aria-label="Механічне око, яке сліпне від спалаху"></video></div>
+  <div class="scrs hid m-rv"><figure class="scr you"><div><div class="slide"><svg viewBox="0 0 40 24"><use href="#logo"/></svg><b>Захист курсової</b><i></i><i></i><i></i><span><u></u><u></u><u></u><u></u><u></u></span></div><div class="fw"><p><svg viewBox="0 0 40 24"><use href="#logo"/></svg><em></em><em></em><em></em><em></em><em></em><em></em><em></em></p><i></i><mark></mark><i></i></div></div><figcaption>Ваш екран</figcaption></figure><figure class="scr they"><div><div class="slide"><svg viewBox="0 0 40 24"><use href="#logo"/></svg><b>Захист курсової</b><i></i><i></i><i></i><span><u></u><u></u><u></u><u></u><u></u></span></div><div class="fw"><p><svg viewBox="0 0 40 24"><use href="#logo"/></svg><em></em><em></em><em></em><em></em><em></em><em></em><em></em></p><i></i><mark></mark><i></i></div></div><figcaption>Бачать глядачі</figcaption></figure></div>
+</section>
+
 <section class="m-faq" id="faq">
   <p class="m-kick m-rv"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>Подробиці</p>
   <h2 class="m-rv">Часті запитання</h2>
@@ -226,7 +242,8 @@
     <details open><summary>Як працює пошук?<i aria-hidden="true"></i></summary><p>Forma порівнює зміст запитання з&nbsp;текстом у&nbsp;файлі. Слова можуть відрізнятися. Перевірте знайдений уривок&nbsp;— іноді пошук помиляється.</p></details>
     <details><summary>Які файли підходять?<i aria-hidden="true"></i></summary><p>PDF, DOCX і TXT із вашими запитаннями й&nbsp;відповідями. Переписувати чи форматувати їх не&nbsp;потрібно.</p></details>
     <details><summary>Звідки береться відповідь?<i aria-hidden="true"></i></summary><p>Це текст вашого документа без переписування. Якщо схожого уривка немає, сторінка не&nbsp;відкривається.</p></details>
-    <details><summary>Що потрібно на комп’ютері?<i aria-hidden="true"></i></summary><p>Windows 10 або 11 і мікрофон. Відеокарта прискорює розпізнавання. Розпізнавання й&nbsp;пошук можуть працювати без мережі.</p></details>
+    <details><summary>Чи видно Forma на демонстрації?<i aria-hidden="true"></i></summary><p>Ні, вікно зникає з&nbsp;картинки у&nbsp;Windows 10 версії 2004 і&nbsp;новіших. Значок на панелі завдань видно. Проєктор, який повторює екран, покаже все.</p></details>
+    <details><summary>Що потрібно на комп’ютері?<i aria-hidden="true"></i></summary><p>Windows 10 або 11. Відеокарта прискорює розпізнавання. Розпізнавання й&nbsp;пошук можуть працювати без мережі.</p></details>
   </div>
 </section>
 
@@ -275,10 +292,10 @@
         <p class="m-small" id="mStat" role="status">Тариф збережено в посиланні. Оплати немає.</p>
       </div>
 
-      <div data-panel="voice" data-title="Голосовий пошук" hidden>
-        <img class="m-mic" src="./media/mic.webp" alt="Мікрофон Forma Sense з матового металу" width="426" height="638" decoding="async">
+      <div data-panel="voice" data-title="Що слухає Forma" hidden>
+        <img class="m-mic" src="./media/device.webp" alt="Вікно Forma Sense зі звуковою хвилею" width="640" height="640" decoding="async">
         <canvas class="m-eq" id="mEq" aria-hidden="true"></canvas>
-        <p class="m-say">На ПК Forma чує запитання через мікрофон і&nbsp;перетворює його на&nbsp;текст. На&nbsp;телефоні можна перевірити пошук на&nbsp;прикладі.</p>
+        <p class="m-say">На ПК ви обираєте програму, наприклад дзвінок у&nbsp;Zoom. Forma слухає її й&nbsp;знаходить відповідь на&nbsp;запитання. На&nbsp;телефоні можна перевірити пошук на&nbsp;прикладі.</p>
         <button type="button" class="m-btn" data-sheet="demo">Перейти до текстового демо<svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button>
       </div>
 

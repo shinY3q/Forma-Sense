@@ -1,19 +1,14 @@
-// Справжній мікрофон: рівень голосу рухає хвилю. Звук нікуди не надсилається
+// Вибір програми, яку слухає Forma. Приклад на сайті: звук не записується, хвиля лише показує характер джерела
 import { S } from './scene.js'
-const $ = (s, r = document) => r.querySelector(s)
 export function initVoice() {
-  const micBtn = $('#micBtn'); let audio = null
-  micBtn.addEventListener('click', async () => {
-    const lab = $('span', micBtn), note = $('#micNote')
-    if (audio) { audio.s.getTracks().forEach((t) => t.stop()); audio.c.close(); audio = null; S.level = 0; lab.textContent = 'Увімкнути мікрофон'; micBtn.classList.remove('live'); return }
-    try {
-      const s = await navigator.mediaDevices.getUserMedia({ audio: true }), c = new AudioContext(), a = c.createAnalyser(); a.fftSize = 512; c.createMediaStreamSource(s).connect(a)
-      audio = { s, c, a, d: new Uint8Array(a.fftSize) }; lab.textContent = 'Вимкнути'; micBtn.classList.add('live'); note.textContent = 'Слухаю. Говоріть, хвиля позаду мікрофона рухається від вашого голосу.'
-    } catch { note.textContent = 'Немає доступу до мікрофона. Дозвольте його в налаштуваннях браузера.' }
-  })
-  return (dt) => {
-    if (!audio) return
-    audio.a.getByteTimeDomainData(audio.d); let e = 0; for (const v of audio.d) e += ((v - 128) / 128) ** 2
-    const l = Math.min(1, Math.sqrt(e / audio.d.length) * 7); S.level += (l - S.level) * Math.min(1, dt * (l > S.level ? 22 : 6))
+  const list = [...document.querySelectorAll('#srcs button')], calm = matchMedia('(prefers-reduced-motion: reduce)').matches; let gate = 1
+  const pick = (b) => { const i = list.indexOf(b); if (i === S.dev.src) return; S.dev.src = i; gate = 0; list.forEach((x) => x.setAttribute('aria-pressed', x === b)) }
+  list.forEach((b) => b.addEventListener('click', () => pick(b)))
+  // розмова йде фразами, лекція рівніше, музика тримає темп
+  const loud = [(t) => 0.45 + 0.35 * Math.sin(t * 2.3) * Math.sin(t * 0.9 + 1) + 0.12 * Math.sin(t * 7.1), (t) => 0.46 + 0.14 * Math.sin(t * 3.1), (t) => 0.4 + 0.32 * Math.abs(Math.sin(t * 3.4))]
+  return (dt, t) => {
+    if (calm) { S.level = 0.5; return }
+    gate = Math.min(1, gate + dt * 1.8); const l = Math.max(0, loud[S.dev.src](t)) * gate * gate
+    S.level += (l - S.level) * Math.min(1, dt * 9)
   }
 }

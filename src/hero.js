@@ -33,6 +33,12 @@ export function initHero() {
   const hand = (d) => () => { paused = true; clearTimeout(hand.t); hand.t = setTimeout(() => { paused = false }, 9000); go(cur + d) }
   $('#hPrev').onclick = hand(-1); $('#hNext').onclick = hand(1)
   gsap.delayedCall(5, listen, [1])
+  // вибір програми: хвиля на мить стихає і повертається вже з нового вікна
+  const btn = $('#heroSrc'), box = btn.parentNode, items = [...document.querySelectorAll('#heroMenu button')]
+  const open = (v) => { box.classList.toggle('open', v); btn.setAttribute('aria-expanded', v) }
+  btn.onclick = () => open(!box.classList.contains('open'))
+  items.forEach((b) => { b.onclick = () => { items.forEach((x) => x.setAttribute('aria-pressed', x === b)); btn.querySelector('b').textContent = b.textContent; open(false); btn.focus({ preventScroll: true }); e = 0.02 } })
+  addEventListener('pointerdown', (ev) => { if (!box.contains(ev.target)) open(false) }); box.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { open(false); btn.focus() } })
 }
 function size() { const r = Math.min(devicePixelRatio, 2); W = cv.offsetWidth; H = cv.offsetHeight; cv.width = W * r; cv.height = H * r; c.setTransform(r, 0, 0, r, 0, 0) }
 let e = 1

@@ -33,7 +33,7 @@ export function createWave(cv) {
   return { run, get on() { return on } }
 }
 
-// Хвиля голосу в панелі мікрофона
+// Хвиля голосу в панелі «Що слухає Forma»
 export function createEq(cv) {
   const c = cv.getContext('2d'), n = 58; let on = false, id = 0, W = 0, H = 0; const calm = matchMedia('(prefers-reduced-motion: reduce)')
   const draw = (t) => {

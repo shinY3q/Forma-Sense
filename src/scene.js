@@ -4,18 +4,23 @@ import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js'
 import { maskCanvas, layout, PW, PH } from './pages.js'
 import { PAGES } from './doc.js'
-import { blasted, inked } from './metal.js'
+import { inked } from './metal.js'
+import { createDevice } from './device.js'
+import { createEye } from './eye.js'
 import { LIGHT } from './light.js'
 
 export const HOT = 7 // сторінка 8
 // Стан сцени. Ним керує GSAP, а рендер лише читає.
 export const S = {
   f: 0, wave: 0, waveDim: 1, clear: 0, lit: 0, hl: 0, hotOn: 1,
-  mic: { on: 0, x: 1.75, y: -6, ry: -0.9, s: 1.12, ex: 0 },
+  dev: { on: 0, x: 1.95, y: -6, rx: -0.24, ry: 0.42, rz: 0, s: 1.2, ex: 0, src: 0, lv: 1 },
+  eye: { on: 0, b: 0, open: 1, y: 0, s: 1, lx: 0, ly: 0, ry: 0 },
   logo: { on: 0, mode: 0, p: 0, y: 0, s: 1, ry: 0 },
   level: 0, mx: 0, my: 0, wall: 0,
 }
 const BASE = import.meta.env.BASE_URL
+// тінь без шуму: рушій бере 5 випадкових проб на піксель, і м'який край рябить. Тут 16 сталих проб із плавною вагою
+THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace(/float phi = interleavedGradientNoise[^;]*;[\s\S]*?\) \* 0\.2;/, `shadow=0.; for(int i=0;i<16;i++) shadow+=texture(shadowMap,vec3(shadowCoord.xy+vogelDiskSample(i,16,.6)*radius,shadowCoord.z)); shadow*=.0625;`)
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 const ease = (t) => t * t * t * (t * (t * 6 - 15) + 10)
 
@@ -25,9 +30,9 @@ export async function createScene(canvas, anchors, mob = null) {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, 1.6, 0.1, 60); cam.position.z = 12
   const draco = new DRACOLoader().setDecoderPath(BASE + 'models/'), gltf = new GLTFLoader().setDRACOLoader(draco)
-  const [mic, page, logo, hdr] = await Promise.all([
-    gltf.loadAsync(BASE + 'models/mic.glb'), gltf.loadAsync(BASE + 'models/page.glb'),
-    gltf.loadAsync(BASE + 'models/logo.glb?v=2'), new HDRLoader().loadAsync(BASE + 'tex/studio.hdr')])
+  const [device, eyeM, page, logo, hdr, devTex] = await Promise.all([
+    gltf.loadAsync(BASE + 'models/device.glb'), gltf.loadAsync(BASE + 'models/eye.glb'), gltf.loadAsync(BASE + 'models/page.glb'),
+    gltf.loadAsync(BASE + 'models/logo.glb?v=2'), new HDRLoader().loadAsync(BASE + 'tex/studio.hdr'), new THREE.TextureLoader().loadAsync(BASE + 'tex/device.webp')])
   draco.dispose()
   const pm = new THREE.PMREMGenerator(renderer); hdr.mapping = THREE.EquirectangularReflectionMapping
   scene.environment = pm.fromEquirectangular(hdr).texture; hdr.dispose(); pm.dispose()
@@ -49,17 +54,11 @@ export async function createScene(canvas, anchors, mob = null) {
   // невидима похила площина у фіналі: тінь логотипа лягає на шовк
   const silkSh = new THREE.Mesh(new THREE.PlaneGeometry(30, 12), new THREE.ShadowMaterial({ opacity: 0.75, transparent: true, depthWrite: false })); silkSh.position.set(0, -0.75, -0.35); silkSh.rotation.x = -0.85; silkSh.receiveShadow = true; silkSh.renderOrder = -1; scene.add(silkSh)
 
-  // --- мікрофон
-  const M = mic.scene, part = (n) => M.getObjectByName(n)
-  const P = { head: part('g_head'), caps: part('g_capsule'), core: part('g_core'), body: part('g_body'), mount: part('g_mount') }
-  const micG = new THREE.Group(); M.position.y = 0.3; micG.add(M); scene.add(micG)
-  if (mob) for (const n of ['stand', 'arm']) M.getObjectByName(n).visible = false // на телефоні під мікрофоном текст, тому без стійки
-  const soft = new Set()
-  // анодований метал після піскоструменю: [шорсткість, металевість, колір, сила зерна]
-  const METAL = { body_black: [0.44, 0.9, 0x6c6c6c, 0.26], steel: [0.4, 1, 0xc5c5c5, 0.2], dark_steel: [0.46, 0.92, 0x5f5f5f, 0.22], grille: [0.46, 1, 0xa9a9a9, 0], membrane: [0.42, 1, 0xb8b8b8, 0.12], rubber: [0.9, 0, 0x0a0a0a, 0] }
-  let glow; M.traverse((o) => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; if (o.material.name === 'glow') { glow = o.material; o.castShadow = false } else soft.add(o.material) })
-  const grain = blasted(renderer.capabilities.getMaxAnisotropy())
-  soft.forEach((m) => { const q = METAL[m.name]; if (m.clearcoat) m.clearcoat = 0; if (q) { m.roughness = q[0]; m.metalness = q[1]; m.color.set(q[2]); if (q[3]) grain(m, q[3]) } })
+  // --- вікно програми
+  const devG = new THREE.Group(), dev = createDevice(device.scene, devTex, renderer.capabilities.getMaxAnisotropy()), P = dev.P; devG.add(device.scene); scene.add(devG)
+
+  // --- око
+  const eyeG = new THREE.Group(), eye = createEye(eyeM.scene, renderer.capabilities.getMaxAnisotropy()); eyeG.add(eyeM.scene); scene.add(eyeG)
 
   // --- логотип
   const L = logo.scene, bars = [0, 1, 2, 3].map((k) => L.getObjectByName('bar' + k)); scene.add(L)
@@ -124,21 +123,23 @@ export async function createScene(canvas, anchors, mob = null) {
         gl_FragColor=vec4(vec3(1.),max(0.,glow*on*(1.+(lh(gl_FragCoord.xy)-.5)*.12))); }` }))
   halo.position.z = -0.02; halo.renderOrder = 1; halo.visible = false; sheets[HOT].o.add(halo)
 
-  let W = 1, H = 1, PXW = 1, SH = 0, ratio = mob ? Math.min(devicePixelRatio, 2) : Math.max(2, Math.min(devicePixelRatio, 2.5)) // PXW: світових одиниць на піксель у площині z=0; SH: зсув композиції на широких екранах
+  let W = 1, H = 1, PXW = 1, SH = 0, dpr = devicePixelRatio, tier = 0, ratio = 1 // PXW: світових одиниць на піксель у площині z=0; SH: зсув композиції на широких екранах
   const RIGHT = [0, 0, 0, 1, 1, 1, 1, 1, 0]
   const px = (x, y) => [(x - W / 2) * PXW, (H / 2 - y) * PXW]
-  const A = { wave: null, view: null }
+  const A = { wave: null, view: null, eye: null }
   function resize() {
-    W = mob ? mob.width() : innerWidth; H = mob ? mob.height() : innerHeight; renderer.setPixelRatio(ratio); renderer.setSize(W, H, false)
+    W = mob ? mob.width() : innerWidth; H = mob ? mob.height() : innerHeight; dpr = devicePixelRatio
+    // рівно 2 (або 1.5, або 1) точки рендеру на точку екрана: дробове стиснення дає рябь на тонких лініях
+    const S0 = W * H * dpr * dpr, k = dpr >= 2 ? [1.5, 1.25, 1] : [2, 1.5, 1], fit = k.findIndex((q) => S0 * q * q < 9.5e6); ratio = mob ? Math.min(dpr, 2) : dpr * k[fit < 0 ? 2 : Math.min(2, fit + tier)]; renderer.setPixelRatio(ratio); renderer.setSize(W, H, false)
     const cs = getComputedStyle(document.documentElement), rem = parseFloat(cs.fontSize), m = mob ? 0 : document.querySelector('.nav').offsetLeft
     PXW = 5.984 / 945 * 16 / rem; cam.fov = THREE.MathUtils.radToDeg(2 * Math.atan(H * PXW / 24)); cam.aspect = W / H; cam.updateProjectionMatrix()
     SH = Math.max(0, W / 2 - m - 41.25 * rem) * PXW * 0.7
-    if (mob) mob.measure({ px, PXW, half, W, H }); else { A.wave = anchors.wave(); A.view = anchors.view() }
+    if (mob) mob.measure({ px, PXW, half, W, H }); else { A.wave = anchors.wave(); A.view = anchors.view(); A.eye = anchors.eye() }
   }
   const amp = (i, t) => {
     const c = (i - 11.5) / 11.5
     const v = Math.abs(Math.sin(i * 1.7 + t * 2.9) * 0.6 + Math.sin(i * 0.63 - t * 2.1) * 0.55)
-    return (0.10 + v * 0.9 * (0.55 + S.level * 1.3)) * (0.25 + 0.75 * Math.exp(-c * c * 2.2))
+    return (0.10 + v * 0.9 * 0.6) * (0.25 + 0.75 * Math.exp(-c * c * 2.2))
   }
   // Побудови: кожна повертає [x,y,z, rx,ry,rz, sx,sy, dim, edge]
   const aim = (x, z) => Math.PI / 2 - Math.atan2(x, 12 - z)
@@ -156,7 +157,7 @@ export async function createScene(canvas, anchors, mob = null) {
   const MID = [0, 0, 0, 2.05, 1.92, 2.66], axis = new THREE.Vector3()
   let hidden = false, wasFin = false
   function render(t, dt) {
-    const pagesOn = S.wave > 0.002 && S.f < 8.001 && !(S.f > 7.999 && !S.hotOn), any = pagesOn || S.mic.on || S.logo.on
+    const pagesOn = S.wave > 0.002 && S.f < 8.001 && !(S.f > 7.999 && !S.hotOn), any = pagesOn || S.dev.on || S.eye.on || S.logo.on
     if (!any) { if (!hidden) { renderer.clear(); hidden = true } return }
     hidden = false
     // аркуші
@@ -199,13 +200,19 @@ export async function createScene(canvas, anchors, mob = null) {
       if (F0 <= 1 || F0 === 7) o.visible = u.uFade.value > 0.002
       if (i === HOT) { u.uLit.value = haloU.uLit.value = S.lit; u.uHl.value = S.hl; halo.visible = S.lit > 0.002; o.renderOrder = halo.visible ? 2 : 0; uTime.value = t % 600 }
     })
-    // мікрофон
-    const m = S.mic; micG.visible = !!m.on
+    // вікно програми
+    const m = S.dev; devG.visible = !!m.on
     if (m.on) {
-      micG.position.set(m.x + SH, m.y + Math.sin(t * 0.8) * 0.03, 1); micG.scale.setScalar(m.s)
-      micG.rotation.set(0.06 - S.my * 0.07, m.ry + S.mx * 0.28, 0)
-      const e = m.ex; P.head.position.y = e * 1.12; P.caps.position.y = e * 0.36; P.core.position.y = e * 0.1; P.body.position.y = P.mount.position.y = e * -1.42
-      if (glow) glow.emissiveIntensity = 1.4 + S.level * 3 + Math.sin(t * 5) * 0.25
+      devG.position.set(m.x + SH, m.y + Math.sin(t * 0.8) * 0.03, 1); devG.scale.setScalar(m.s)
+      devG.rotation.set(m.rx - S.my * 0.07, m.ry + S.mx * 0.2, m.rz)
+      m.lv = 0.35 + S.level; dev.update(t, dt, m, S.mx)
+    }
+    // око стоїть у своєму місці сторінки; на телефоні місце задає генератор кадрів
+    const ye = S.eye; eyeG.visible = !!ye.on; let ex = 0
+    if (ye.on) {
+      const a = A.eye, [x, y] = a ? px(a.x + a.w / 2, a.y + a.h / 2) : [0, 0], r = a ? Math.min(a.w, a.h) * PXW / 2.2 : 1; ex = x
+      eyeG.position.set(x, y + ye.y + Math.sin(t * 0.7) * 0.02, 0.6); eyeG.scale.setScalar(r * ye.s * 11.4 / 12); eyeG.rotation.set(0.04 - S.my * 0.08, ye.ry + S.mx * 0.16, 0)
+      eye.update(t, dt, ye, S.mx, S.my)
     }
     // логотип: режим 0 пролітає крізь кадр, режим 1 збирається у фіналі
     const g = S.logo; L.visible = !!g.on; ink.uInk.value = g.mode === 1 ? 1 : 0; ink.uSheen.value = S.mx * 0.22 + Math.sin(t * 0.45) * 0.16
@@ -225,19 +232,19 @@ export async function createScene(canvas, anchors, mob = null) {
     // перехід до фіналу відбувається, поки логотип ще за кадром: світло стає на місце одразу, а не доїжджає
     const q3 = fin === wasFin ? Math.min(1, dt * 3) : 1; wasFin = fin; key.position.x += ((fin ? 3.2 : -5) + S.mx * 1.6 - key.position.x) * q3; key.position.y += ((fin ? 9.5 : 6.5) + S.my * 1.2 - key.position.y) * q3; key.position.z += ((fin ? 5.5 : 9) - key.position.z) * q3
     key.target.position.set(fin || mob ? 0 : 1.2 + SH, fin ? 0.6 : -0.1, -0.5); key.intensity = fin ? 300 : wipe ? 160 : 420
-    wall.visible = S.wall > 0.01; wallU.uA.value = S.wall; mob ? wallU.uC.value.set(S.wx ?? 0, S.wy ?? 0) : wallU.uC.value.set((m.on ? m.x * 1.25 : 2.3) + SH, 0.25)
+    wall.visible = S.wall > 0.01; wallU.uA.value = S.wall; mob ? wallU.uC.value.set(S.wx ?? 0, S.wy ?? 0) : ye.on ? wallU.uC.value.set(ex * 1.28, 0.9) : wallU.uC.value.set((m.on ? m.x * 1.25 : 2.3) + SH, 0.25)
     silkSh.visible = !!fin; key.shadow.radius = fin ? 16 : 10; silkSh.material.opacity = 0.5 * clamp(g.p * 1.4 - 0.3)
     scene.environmentRotation.y = S.mx * 0.3 + Math.sin(t * 0.12) * 0.25
     renderer.render(scene, cam)
   }
   resize()
   // прогріти шейдери й текстури до першого скролу
-  micG.visible = L.visible = true; sheets.forEach((s) => { s.o.visible = true; renderer.initTexture(s.u.uTex.value) }); renderer.compile(scene, cam); renderer.render(scene, cam); renderer.clear()
+  devG.visible = eyeG.visible = L.visible = true; sheets.forEach((s) => { s.o.visible = true; renderer.initTexture(s.u.uTex.value) }); renderer.compile(scene, cam); renderer.render(scene, cam); renderer.clear()
   const v3 = new THREE.Vector3()
   const project = (name, off = [0, 0, 0]) => { P[name].updateWorldMatrix(true, false); v3.set(...off).applyMatrix4(P[name].matrixWorld).project(cam); return [(v3.x + 1) / 2 * W, (1 - v3.y) / 2 * H] }
   // якщо відеокарта не встигає, роздільність 3D плавно знижується
   let slow = 0, seen = 0
-  const adapt = (ms) => { if (document.hidden || hidden || ++seen < 90) return; slow = slow * 0.95 + (ms > 21 ? 1 : 0) * 0.05; if (slow > 0.6 && ratio > 1) { ratio = Math.max(1, ratio - 0.5); slow = 0; seen = 0; renderer.setPixelRatio(ratio); renderer.setSize(W, H, false) } }
+  const adapt = (ms) => { if (document.hidden || hidden || ++seen < 90) return; slow = slow * 0.95 + (ms > 21 ? 1 : 0) * 0.05; if (slow > 0.6 && tier < 2) { tier++; slow = 0; seen = 0; resize() } }
   // сцена на телефоні закривається: пам'ять відеокарти звільняється повністю
   const dispose = () => {
     scene.traverse((o) => { o.geometry?.dispose(); for (const m of [o.material].flat()) if (m) { for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); m.dispose() } })
