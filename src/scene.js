@@ -4,7 +4,7 @@ import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js'
 import { maskCanvas, layout, PW, PH } from './pages.js'
 import { PAGES } from './doc.js'
-import { blasted } from './metal.js'
+import { blasted, inked } from './metal.js'
 import { LIGHT } from './light.js'
 
 export const HOT = 7 // сторінка 8
@@ -27,7 +27,7 @@ export async function createScene(canvas, anchors, mob = null) {
   const draco = new DRACOLoader().setDecoderPath(BASE + 'models/'), gltf = new GLTFLoader().setDRACOLoader(draco)
   const [mic, page, logo, hdr] = await Promise.all([
     gltf.loadAsync(BASE + 'models/mic.glb'), gltf.loadAsync(BASE + 'models/page.glb'),
-    gltf.loadAsync(BASE + 'models/logo.glb'), new HDRLoader().loadAsync(BASE + 'tex/studio.hdr')])
+    gltf.loadAsync(BASE + 'models/logo.glb?v=2'), new HDRLoader().loadAsync(BASE + 'tex/studio.hdr')])
   draco.dispose()
   const pm = new THREE.PMREMGenerator(renderer); hdr.mapping = THREE.EquirectangularReflectionMapping
   scene.environment = pm.fromEquirectangular(hdr).texture; hdr.dispose(); pm.dispose()
@@ -64,6 +64,7 @@ export async function createScene(canvas, anchors, mob = null) {
   // --- логотип
   const L = logo.scene, bars = [0, 1, 2, 3].map((k) => L.getObjectByName('bar' + k)); scene.add(L)
   const barX = [-0.6, -0.2, 0.2, 0.6]; bars.forEach((b, k) => { b.geometry.translate(-barX[k], 0, 0); b.castShadow = b.receiveShadow = true; b.material.roughness = 0.38 }) // кожна риска обертається навколо власної осі
+  const ink = inked(bars[0].material); bars.forEach((b) => { b.material = bars[0].material })
 
   // --- 24 аркуші
   const rects = (hot) => { const R = hot ? layout(HOT + 1).hl[14] : []; return [0, 1, 2, 3].map((i) => R[i] ? new THREE.Vector4(R[i][0] / PW, R[i][1] / PH, R[i][2] / PW, R[i][3] / PH) : new THREE.Vector4(0, 0, 0, 0)) }
@@ -77,13 +78,13 @@ export async function createScene(canvas, anchors, mob = null) {
   for (let i = 0; i < PAGES; i++) {
     const hot = i === HOT, tex = maskTexture(i + 1, mob ? (hot ? 1536 : 640) : hot ? 2048 : 1280)
     tex.anisotropy = aniso
-    const u = { uTex: { value: tex }, uLit: { value: 0 }, uHl: { value: 0 }, uDim: { value: 1 }, uEdge: { value: 0 }, uBend: { value: 0 }, uGlow: { value: 0 }, uCap: { value: new THREE.Vector3() }, uFade: { value: 1 }, uTime, uR: { value: rects(hot) } }
+    const u = { uTex: { value: tex }, uLit: { value: 0 }, uHl: { value: 0 }, uDim: { value: 1 }, uEdge: { value: 0 }, uBend: { value: 0 }, uBs: { value: new THREE.Vector2(0, 1) }, uGlow: { value: 0 }, uCap: { value: new THREE.Vector3() }, uFade: { value: 1 }, uTime, uR: { value: rects(hot) } }
     const mt = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82, metalness: 0, envMapIntensity: 0.12, transparent: true })
     mt.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, u)
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uBend; varying vec2 vPg; varying vec3 vPn; varying vec2 vLp;')
-        .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvPn=normal; vPg=uv; vLp=position.zy; objectNormal=normalize(objectNormal-vec3(2.*uBend*position.x*sign(normal.z)*abs(normal.z),0.,0.));')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.z+=uBend*(position.x*position.x-.08);')
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uBend; uniform vec2 uBs; varying vec2 vPg; varying vec3 vPn; varying vec2 vLp;')
+        .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvPn=normal; vPg=uv; vLp=position.zy; objectNormal=normalize(objectNormal-vec3(2.*uBend*(uBs.x+position.x*uBs.y)*uBs.y*sign(normal.z)*abs(normal.z),0.,0.));')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat bx=uBs.x+position.x*uBs.y; transformed.z+=uBend*(bx*bx-.08);')
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
         uniform sampler2D uTex; uniform float uLit,uHl,uDim,uEdge,uGlow; uniform vec4 uR[4]; uniform vec3 uCap; uniform float uFade,uTime; varying vec2 vPg; varying vec3 vPn; varying vec2 vLp;
         const vec2 HALF=vec2(${half[0].toFixed(5)},${half[1].toFixed(5)});
@@ -152,6 +153,7 @@ export async function createScene(canvas, anchors, mob = null) {
     (i, t) => { const c = i - 9, h = i === HOT; return h ? [2.0, 0.12 + Math.sin(t * 0.9) * 0.025, 1.6, 0, -0.2 + S.mx * 0.1, 0.0, 2.36, 2.36, 1, 0.3] : [2.6 + c * 0.42, -0.6, -4.5 - c * 0.3, 0, -0.78, 0, 1.55, 1.55, 0.46, 0.18] },
     (i) => { const a = A.view, [x, y] = px(a.x + a.w / 2, a.y + a.h / 2), h = i === HOT, s = (a.w * PXW); return h ? [x, y, 0, 0, 0, 0, s, a.h * PXW / 1.414, 1, 0] : [3 + (i - 11.5) * 0.9, -7.5, -5, 0.5, -0.8, 0.3, 1.55, 1.55, 0.05, 0] },
   ]
+  const MID = [0, 0, 0, 2.05, 1.92, 2.66], axis = new THREE.Vector3()
   let hidden = false, wasFin = false
   function render(t, dt) {
     const pagesOn = S.wave > 0.002 && S.f < 8.001 && !(S.f > 7.999 && !S.hotOn), any = pagesOn || S.mic.on || S.logo.on
@@ -171,7 +173,7 @@ export async function createScene(canvas, anchors, mob = null) {
       if (F0 === 5) { ky = i === HOT ? ease(clamp(fr / 0.68)) : k; kr = i === HOT ? ease(clamp((fr - 0.62) / 0.38)) : k }
       if (F0 === 6 && i === HOT) { kr = ease(clamp((fr - 0.22) / 0.78)); ky = ease(clamp((fr - 0.42) / 0.58)) }
       // у віялі, стосі, сітці й ряді всі аркуші повертаються разом: паралельні площини не можуть перетнутися
-      const par = F0 >= 2 && F0 <= 4, kc = par ? ease(fr) : k
+      const par = F0 >= 2 && F0 <= 4, kc = par ? ease(fr) : k; u.uBs.value.set(0, 1)
       const v = (n) => lerp(a[n], b[n], n === 1 ? ky : n > 2 && n < 8 && par ? kc : n === 4 && F0 === 1 ? kt : n === 6 && F0 === 1 ? kw : i === HOT ? kr : k), arc = Math.sin(k * Math.PI)
       o.position.set(v(0) + SH * lerp(RIGHT[F0], RIGHT[F0 + 1], k), v(1) + arc * (F0 === 3 ? 0.2 : 0), v(2) + arc * (F0 >= 2 && F0 < 5 ? 0.9 : 0))
       o.rotation.set(v(3) + (F0 > 1 ? S.my * 0.03 : 0), v(4) + (F0 > 1 ? S.mx * 0.05 : 0), v(5)); o.scale.set(v(6), v(7), F0 < 1 ? lerp(1.5, 6, k) : F0 === 1 ? lerp(6, 1, k) : 1)
@@ -182,13 +184,17 @@ export async function createScene(canvas, anchors, mob = null) {
         const nrm = (x, y) => [Math.sin(y), -Math.sin(x) * Math.cos(y), Math.cos(x) * Math.cos(y)], P = o.position, N = nrm(o.rotation.x, o.rotation.y)
         const depth = (f, r) => { const q = nrm(f[3] + S.my * 0.03, f[4] + S.mx * 0.05); return q[0] * (f[0] + SH * RIGHT[r]) + q[1] * f[1] + q[2] * f[2] }
         const fix = lerp(depth(a, F0), depth(b, F0 + 1), kc) + Math.sin(kc * Math.PI) * (F0 === 2 ? 0.1 : 0.7) * N[2] - (N[0] * P.x + N[1] * P.y + N[2] * P.z)
+          + (11.5 - i) * 0.045 * clamp(fr / 0.1) * clamp((1 - fr) / 0.1) // у русі між сусідами завжди є проміжок
         P.x += N[0] * fix; P.y += N[1] * fix; P.z += N[2] * fix
+        // усі аркуші лежать на одній вигнутій поверхні: вигин спільний, тому краї не заходять один в одного
+        axis.set(1, 0, 0).applyQuaternion(o.quaternion); const mid = lerp(MID[F0], MID[F0 + 1], kc) + SH * lerp(RIGHT[F0], RIGHT[F0 + 1], kc)
+        u.uBs.value.set((P.x - mid) * axis.x + P.y * axis.y + P.z * axis.z, o.scale.x)
       }
       const wv = F0 < 1 ? S.wave : 1, wd = F0 <= 1 ? lerp(S.waveDim * (1 - S.clear * clamp((1.1 - o.position.x) / 0.8)), 1, F0 === 1 ? k : 0) : 1, lv = F0 <= 1 ? Math.max(0.62, wd) : 1, d = v(8) * lv
       // риски хвилі гаснуть прозорістю: колір тримається, тому вони не чорніють і не зникають ривком
       const fade = F0 <= 1 ? clamp(wd / 0.62) * wv : F0 === 7 ? (i === HOT ? S.hotOn : clamp(1 - fr / 0.38)) : 1
       u.uFade.value = fade * fade * (3 - 2 * fade); o.castShadow = S.f > 1.02
-      u.uDim.value = d; mt.envMapIntensity = d * 0.12; u.uEdge.value = v(9) * lv; u.uGlow.value = (F0 < 1 ? 1 : F0 === 1 ? 1 - Math.min(1, k * 2.2) : 0) * lv * 0.96; u.uBend.value = F0 < 1 ? 0 : Math.sin(kc * Math.PI) * 0.32 / o.scale.z
+      u.uDim.value = d; mt.envMapIntensity = d * 0.12; u.uEdge.value = v(9) * lv; u.uGlow.value = (F0 < 1 ? 1 : F0 === 1 ? 1 - Math.min(1, k * 2.2) : 0) * lv * 0.96; u.uBend.value = F0 < 1 ? 0 : par ? Math.sin(kc * Math.PI) * 0.07 : Math.sin(kc * Math.PI) * 0.32 / o.scale.z
       u.uCap.value.set(half[0] * o.scale.z, half[1] * o.scale.y, F0 < 1 ? 1 : F0 === 1 ? 1 - Math.min(1, k * 2.2) : 0)
       if (F0 <= 1 || F0 === 7) o.visible = u.uFade.value > 0.002
       if (i === HOT) { u.uLit.value = haloU.uLit.value = S.lit; u.uHl.value = S.hl; halo.visible = S.lit > 0.002; o.renderOrder = halo.visible ? 2 : 0; uTime.value = t % 600 }
@@ -202,7 +208,7 @@ export async function createScene(canvas, anchors, mob = null) {
       if (glow) glow.emissiveIntensity = 1.4 + S.level * 3 + Math.sin(t * 5) * 0.25
     }
     // логотип: режим 0 пролітає крізь кадр, режим 1 збирається у фіналі
-    const g = S.logo; L.visible = !!g.on
+    const g = S.logo; L.visible = !!g.on; ink.uInk.value = g.mode === 1 ? 1 : 0; ink.uSheen.value = S.mx * 0.22 + Math.sin(t * 0.45) * 0.16
     if (g.on) bars.forEach((b, k) => {
       if (g.mode === 0) {
         const q = clamp(g.p * 1.36 - k * 0.12), x = mob ? lerp(7.5, -7.5, q) : lerp(16, -16, q)

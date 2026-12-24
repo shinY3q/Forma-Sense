@@ -31,11 +31,11 @@ export function mobileScene(slot, height) {
     },
     (i, t) => {
       const b = A.pile, s = Math.min(b.h * 0.84 / HP, b.w * 0.62), n = Math.min(i, 9)
-      return sheet({ x: b.x + n * 0.004, y: b.y + Math.sin(t * 0.9) * 0.015 - n * 0.003, d: -i * 0.014, rx: -0.16, ry: -0.24 + S.mx * 0.08, rz: i === 0 ? 0 : (i % 2 ? 1 : -1) * (0.05 + 0.02 * n), sx: s, sy: s, dim: 1, edge: i === 0 ? 0.55 : 0.4 })
+      return sheet({ x: b.x + n * 0.004, y: b.y + Math.sin(t * 0.9) * 0.015 - n * 0.003, d: -i * 0.017, rx: -0.16, ry: -0.24 + S.mx * 0.08, rz: i === 0 ? 0 : (i % 2 ? 1 : -1) * (0.05 + 0.02 * n), sx: s, sy: s, dim: 1, edge: i === 0 ? 0.55 : 0.4 })
     },
     (i) => {
       const b = A.list, c = i % 6, r = (i / 6) | 0, s = Math.min(b.w / 6 * 0.84, b.h / 4 * 0.86 / HP)
-      return sheet({ x: b.x + (c - 2.5) * s * 1.16, y: b.y + (1.5 - r) * s * HP * 1.1, d: -i * 0.004, sx: s, sy: s, edge: 0.3, a: S.grid })
+      return sheet({ x: b.x + (c - 2.5) * s * 1.16, y: b.y + (1.5 - r) * s * HP * 1.1, d: -i * 0.017, sx: s, sy: s, edge: 0.3, a: S.grid })
     },
     (i, t) => { const b = A.talk; return bar(row(b, i), b.y, 0, 5.5 * u, amp(i, t, 0.62) * b.h * 0.74) },
     (i, t) => {

@@ -47,3 +47,37 @@ export function blasted(aniso) {
     m.customProgramCacheKey = () => 'blasted'
   }
 }
+
+// Чорний полірований метал для логотипа у фіналі. Блики йдуть по фасці й рахуються від її нормалі:
+// товщина лінії не буває меншою за піксель, тому вона рівна й без сходинок під будь-яким кутом
+export function inked(m) {
+  const u = { uInk: { value: 0 }, uSheen: { value: 0 } }
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, u)
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBp; varying vec3 vBn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBp=position; vBn=normal;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vBp; varying vec3 vBn; uniform float uInk,uSheen;
+      float edgeLine(float t,float at,float w,float fw){ float W=max(w,fw*.8), q=(t-at)/W; return exp(-q*q)*w/W; }
+      float lobe(vec2 a,vec2 d){ return pow(max(dot(a,d),0.),5.); }`)
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(mix(.030,.0045,smoothstep(.25,.95,length(normalize(vBn).xy)))),uInk);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.3,uInk);')
+      .replace('#include <emissivemap_fragment>', `
+      if(uInk>0.){
+        vec3 n=normalize(vBn); float t=acos(clamp(n.z,-1.,1.)), fw=fwidth(t); vec2 a=n.xy/max(length(n.xy),1e-4);
+        float y=vBp.y+.5, L=lobe(a,vec2(-.908,.418)), R=lobe(a,vec2(.908,-.418)), U=lobe(a,vec2(0.,1.)), D=lobe(a,vec2(0.,-1.));
+        float run=exp(-pow((y-.62-uSheen*.9)/.34,2.)); // світло повільно йде вздовж ребра
+        float front=L*(.34+.95*run)+U*1.15+D*(.42+.5*smoothstep(-.32,-.14,vBp.x))+R*(.07+.13*run);
+        float e=edgeLine(t,.74,.13,fw)*front+edgeLine(t,.78,.42,fw)*front*.05+edgeLine(t,2.0,.16,fw)*(R*.10+U*.16);
+        e*=smoothstep(.12,.45,dot(normalize(vNormal),normalize(vViewPosition))); // біля самого силуету блик гасне, край лишається чистим
+        float d=dot(vBp.xy,normalize(vec2(-.42,1.)))-.03-uSheen*.55, face=smoothstep(.12,.0,t);
+        float sheen=(.040*exp(-pow(d/.15,2.))+.010*exp(-pow(d/.42,2.)))*face;
+        float side=smoothstep(1.3,1.57,t)*(1.-smoothstep(1.57,1.85,t))*R*(.011+.016*run);
+        totalEmissiveRadiance+=uInk*vec3(.97,.985,1.)*(e+sheen+side);
+      }`)
+      // світло сцени на чорному лише ледь читається, форму тримають блики на ребрах
+      .replace('#include <opaque_fragment>', `if(uInk>0.){ float sd=length(normalize(vBn).xy); outgoingLight=mix(outgoingLight,totalEmissiveRadiance+(outgoingLight-totalEmissiveRadiance)*mix(.8,.05,smoothstep(.1,.9,sd)),uInk); }
+      #include <opaque_fragment>`)
+  }
+  m.customProgramCacheKey = () => 'inked'; m.dithering = true
+  return u
+}
