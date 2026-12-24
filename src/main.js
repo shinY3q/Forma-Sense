@@ -59,7 +59,7 @@ T.to('.hero-copy', { x: -140, autoAlpha: 0, duration: 0.34, ease: 'power2.in' },
 // 2. Голос: мікрофон розбирається
 T.set(S.mic, { on: 1 }, 0.5)
   .fromTo(S.mic, { y: -6.2, ry: -2.2 }, { y: -0.35, ry: -0.42, duration: 0.62, ease: 'power3.out' }, 0.52)
-  .to(S, { waveDim: 0.62, clear: 1, duration: 0.3 }, 0.62).to(S, { wall: 1, duration: 0.5 }, 0.62).to(S, { wall: 0, duration: 0.35 }, 2.42).to(S, { wall: 0.8, duration: 0.4 }, 3.1).to(S, { wall: 0, duration: 0.3 }, 6.2)
+  .to(S, { waveDim: 0.62, clear: 1, duration: 0.3 }, 0.62).to(S, { wall: 1, duration: 0.5 }, 0.62).to(S, { wall: 0, duration: 0.35 }, 2.42).to(S, { wall: 0.8, duration: 0.4 }, 3.1).to(S, { wall: 0, duration: 0.24 }, 6.18)
 head('.voice-a .split', 0.86, 1.62)
 const words = new SplitText('#speech', { type: 'words' }).words
 show('#speech', 0.92, 0.1); T.to(words, { opacity: 1, duration: 0.05, stagger: 0.026 }, 1.02); hide('#speech', 1.62)
@@ -103,10 +103,11 @@ T.to(S, { lit: 1, duration: 0.46, ease: 'sine.inOut' }, 5.36)
 // 4. Демо: та сама сторінка сідає у вікно застосунку
 // перспектива стала: якщо її анімувати від нуля, вікно на старті різко вивертає
 gsap.set('#demoWin', { transformPerspective: 1800 })
-T.to(S, { lit: 0, duration: 0.32, ease: 'sine.inOut' }, 6.22)
-  .to(S, { f: 8, duration: 0.34, ease: 'power1.inOut' }, 6.24)
+// сторінка летить поверх вікна, сідає рівно на своє місце, світло гасне вже там, і лише тоді її непомітно змінює жива копія
+T.to(S, { f: 8, duration: 0.44, ease: 'sine.inOut' }, 6.22)
+  .to(S, { lit: 0, duration: 0.26, ease: 'sine.inOut' }, 6.5)
   .fromTo('#demoWin', { autoAlpha: 0, scale: 0.94, y: 60 }, { autoAlpha: 1, scale: 1, y: 0, duration: 0.2, ease: 'power2.out' }, 6.42)
-  .fromTo('#book', { opacity: 0 }, { opacity: 1, duration: 0.05 }, 6.6).set(S, { hotOn: 0 }, 6.66)
+  .fromTo('#book', { opacity: 0 }, { opacity: 1, duration: 0.01 }, 6.76).to(S, { hotOn: 0, duration: 0.17, ease: 'sine.inOut' }, 6.77)
 head('.demo-head .split', 6.4, 7.3)
 // чотири риски логотипа змітають екран
 T.set(S.logo, { on: 1, mode: 0 }, 7.12).fromTo(S.logo, { p: 0 }, { p: 1, duration: 0.72, ease: 'power1.inOut' }, 7.13).set(S.logo, { on: 0 }, 7.86)
@@ -185,7 +186,7 @@ gsap.ticker.add(() => {
   if (n > 7.5) { if (C.paused() || C.reversed()) n > 9.2 ? C.progress(1).pause().timeScale(1) : C.play() } else if (n < 7.44 && C.progress() > 0) C.progress(0).pause()
   if (n > 8.9 && n < 10.32) shine(t, dt, calm)
   world.adapt(ms)
-  gl.style.zIndex = n > 7.1 && n < 7.88 ? 3 : 1
+  gl.style.zIndex = (n > 6.42 && n < 6.95) || (n > 7.1 && n < 7.88) ? 3 : 1 // над вікном: політ сторінки 8 і риски логотипа
   world.render(t, dt)
 })
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { world.resize(); demo.resize(); ScrollTrigger.refresh() }, 120) })

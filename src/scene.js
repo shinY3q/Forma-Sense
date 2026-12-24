@@ -161,7 +161,7 @@ export async function createScene(canvas, anchors) {
     sheets.forEach(({ o, u, mt }, i) => {
       o.visible = pagesOn && !(i === HOT && !S.hotOn && S.f > 7.9); if (!o.visible) return
       const st = 0.55, ord = F0 === 1 ? Math.abs(i - 11.5) / 11.5 : F0 >= 5 ? Math.abs(i - HOT) / 16 : i / 23
-      const k = F0 === 5 ? ease(clamp(fr / 0.6)) : F0 === 6 ? ease(clamp(fr * 1.5 - 0.12 * ord)) : ease(clamp(fr * (1 + st) - st * ord)), a = FORM[F0](i, t), b = k > 0 || (F0 >= 2 && F0 <= 4) ? FORM[F0 + 1](i, t) : a
+      const k = F0 === 7 && i === HOT ? fr : F0 === 5 ? ease(clamp(fr / 0.6)) : F0 === 6 ? ease(clamp(fr * 1.5 - 0.12 * ord)) : ease(clamp(fr * (1 + st) - st * ord)), a = FORM[F0](i, t), b = k > 0 || (F0 >= 2 && F0 <= 4) ? FORM[F0 + 1](i, t) : a
       // сторінка 8 спершу повністю виходить з ряду і лише тоді повертається, тому не перетинає сусідів
       let ky = k, kr = k, kw = k, kt = k
       // риски хвилі спершу повертаються вузькими, потім розгортаються в сторінки
@@ -173,6 +173,7 @@ export async function createScene(canvas, anchors) {
       const v = (n) => lerp(a[n], b[n], n === 1 ? ky : n > 2 && n < 8 && par ? kc : n === 4 && F0 === 1 ? kt : n === 6 && F0 === 1 ? kw : i === HOT ? kr : k), arc = Math.sin(k * Math.PI)
       o.position.set(v(0) + SH * lerp(RIGHT[F0], RIGHT[F0 + 1], k), v(1) + arc * (F0 === 3 ? 0.2 : 0), v(2) + arc * (F0 >= 2 && F0 < 5 ? 0.9 : 0))
       o.rotation.set(v(3) + (F0 > 1 ? S.my * 0.03 : 0), v(4) + (F0 > 1 ? S.mx * 0.05 : 0), v(5)); o.scale.set(v(6), v(7), F0 < 1 ? lerp(1.5, 6, k) : F0 === 1 ? lerp(6, 1, k) : 1)
+      if (F0 === 7 && i === HOT) { o.rotation.x -= S.my * 0.03 * k; o.rotation.y -= S.mx * 0.05 * k } // у вікно сідає рівно, без нахилу за курсором
       if (F0 < 1) o.rotation.y = aim(o.position.x, o.position.z)
       if (par) {
         // глибина вздовж спільної нормалі тримає порядок сторінок, тому жодна не проходить крізь іншу
@@ -183,11 +184,11 @@ export async function createScene(canvas, anchors) {
       }
       const wv = F0 < 1 ? S.wave : 1, wd = F0 <= 1 ? lerp(S.waveDim * (1 - S.clear * clamp((1.1 - o.position.x) / 0.8)), 1, F0 === 1 ? k : 0) : 1, lv = F0 <= 1 ? Math.max(0.62, wd) : 1, d = v(8) * lv
       // риски хвилі гаснуть прозорістю: колір тримається, тому вони не чорніють і не зникають ривком
-      const fade = F0 <= 1 ? clamp(wd / 0.62) * wv : 1
+      const fade = F0 <= 1 ? clamp(wd / 0.62) * wv : F0 === 7 ? (i === HOT ? S.hotOn : clamp(1 - fr / 0.38)) : 1
       u.uFade.value = fade * fade * (3 - 2 * fade); o.castShadow = S.f > 1.02
       u.uDim.value = d; mt.envMapIntensity = d * 0.12; u.uEdge.value = v(9) * lv; u.uGlow.value = (F0 < 1 ? 1 : F0 === 1 ? 1 - Math.min(1, k * 2.2) : 0) * lv * 0.96; u.uBend.value = F0 < 1 ? 0 : Math.sin(kc * Math.PI) * 0.32 / o.scale.z
       u.uCap.value.set(half[0] * o.scale.z, half[1] * o.scale.y, F0 < 1 ? 1 : F0 === 1 ? 1 - Math.min(1, k * 2.2) : 0)
-      if (F0 <= 1) o.visible = u.uFade.value > 0.002
+      if (F0 <= 1 || F0 === 7) o.visible = u.uFade.value > 0.002
       if (i === HOT) { u.uLit.value = haloU.uLit.value = S.lit; u.uHl.value = S.hl; halo.visible = S.lit > 0.002; o.renderOrder = halo.visible ? 2 : 0; uTime.value = t % 600 }
     })
     // мікрофон
