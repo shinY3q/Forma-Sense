@@ -103,12 +103,14 @@ T.to(S.mic, { ex: 0, duration: 0.34, ease: 'sine.inOut' }, 2.34)
 head('.reveal', 2.5, 2.84, 0.16)
 
 // 3. Як це працює
-const steps = $$('.step'), at = [3.12, 3.72, 4.36, 4.98, 5.72], out = [3.62, 4.26, 4.88, 5.62, 6.24], rail = $$('.rail li')
+const steps = $$('.step'), at = [3.12, 3.72, 4.36, 4.98, 5.72], rail = $$('.rail li')
+// крок зникає повністю, за мить з'являється наступний: час відходу рахується від кількості рядків заголовка
+const out = steps.map((s, i) => i < 4 ? at[i + 1] - 0.03 - 0.128 - (splits.get($('.split', s)).length - 1) * 0.0288 : 6.24)
 show('.rail', 3.1, 0.14); hide('.rail', 6.24, 0.1, 30)
 steps.forEach((s, i) => {
   head($('.split', s), at[i], out[i], 0.16)
   ;[...s.children].slice(1).forEach((c, k) => { show(c, at[i] + 0.07 + k * 0.04); hide(c, out[i]) })
-  T.fromTo(rail[i], { '--p': 0 }, { '--p': 1, duration: out[i] - at[i] }, at[i])
+  T.fromTo(rail[i], { '--p': 0 }, { '--p': 1, duration: (at[i + 1] ?? out[i]) - at[i] }, at[i])
 })
 T.to(S, { f: 3, duration: 0.34, ease: 'power1.inOut' }, 3.0)
   .to(S, { f: 4, duration: 0.42, ease: 'power1.inOut' }, 3.6)
