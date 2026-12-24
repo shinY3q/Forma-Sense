@@ -224,7 +224,9 @@ gsap.ticker.add(() => {
   S.mx += (px - S.mx) * Math.min(1, dt * 5); S.my += (py - S.my) * Math.min(1, dt * 5); level(dt, t)
   if (n < 0.6) { hero.style.transform = `rotateY(${S.mx * 5 - n * 26}deg) rotateX(${S.my * 4}deg)`; drawHeroWave(t) }
   play(v1, n < 0.75); play(v2, n > 10.35)
-  if (n > 1.75 && n < 2.5) tags.forEach((g) => { const c = g.dataset.part, [x, y] = world.project(c, [c === 'board' ? 1.07 : 1.2, 0, c === 'tray' ? 0 : c === 'board' ? 0.08 : 0.25]); g.style.transform = `translate(${x}px,${y}px) translateY(-50%)` })
+  if (n > 1.75 && n < 2.5) tags.forEach((g) => { const c = g.dataset.part, [x, y] = world.project(c, [c === 'board' ? 1.07 : 1.2, 0, c === 'tray' ? 0 : c === 'board' ? 0.08 : 0.25]); g.style.transform = `translate(${x}px,${y}px) translateY(-50%)`
+    // біля правого краю лінія коротшає, щоб підпис не заходив під повзунок
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize); g.style.setProperty('--tl', gsap.utils.clamp(1.4, 6.4, (innerWidth - x) / rem - 5.3 - 1.2 - 14.6).toFixed(2) + 'rem') })
   const sec = n < 2.8 ? 0 : n < 6.3 ? 1 : n > 10.45 ? 2 : -1; navs.forEach((a, i) => a.classList.toggle('on', i === sec))
   const st = at.findLastIndex((a) => n >= a - 0.02); rail.forEach((r, i) => r.classList.toggle('on', i === st))
   if (n > 9) { if (C.paused() || C.reversed()) n > 10.7 ? C.progress(1).pause().timeScale(1) : C.play() } else if (n < 8.94 && C.progress() > 0) C.progress(0).pause()
