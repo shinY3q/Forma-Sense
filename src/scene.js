@@ -211,7 +211,7 @@ export async function createScene(canvas, anchors, mob = null) {
     const ye = S.eye; eyeG.visible = !!ye.on; let ex = 0
     if (ye.on) {
       const a = A.eye, [x, y] = a ? px(a.x + a.w / 2, a.y + a.h / 2) : [0, 0], r = a ? Math.min(a.w, a.h) * PXW / 2.2 : 1; ex = x
-      eyeG.position.set(x, y + ye.y + Math.sin(t * 0.7) * 0.02, 0.6); eyeG.scale.setScalar(r * ye.s * 11.4 / 12); eyeG.rotation.set(0.04 - S.my * 0.08, ye.ry + S.mx * 0.16, 0)
+      eyeG.position.set(x, y + ye.y, 0.6); eyeG.scale.setScalar(r * ye.s * 11.4 / 12); eyeG.rotation.set(0.04 - S.my * 0.08, ye.ry + S.mx * 0.16, 0)
       eye.update(t, dt, ye, S.mx, S.my)
     }
     // логотип: режим 0 пролітає крізь кадр, режим 1 збирається у фіналі

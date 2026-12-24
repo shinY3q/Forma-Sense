@@ -147,10 +147,11 @@ T.to(S, { lit: 1, duration: 0.46, ease: 'sine.inOut' }, 5.36)
 // перспектива стала: якщо її анімувати від нуля, вікно на старті різко вивертає
 gsap.set('#demoWin', { transformPerspective: 1800 })
 // сторінка летить поверх вікна, сідає рівно на своє місце, світло гасне вже там, і лише тоді її непомітно змінює жива копія
-T.to(S, { f: 8, duration: 0.44, ease: 'sine.inOut' }, 6.22)
-  .to(S, { lit: 0, duration: 0.26, ease: 'sine.inOut' }, 6.5)
-  .fromTo('#demoWin', { autoAlpha: 0, scale: 0.94, y: 60 }, { autoAlpha: 1, scale: 1, y: 0, duration: 0.2, ease: 'power2.out' }, 6.42)
-  .fromTo('#book', { opacity: 0 }, { opacity: 1, duration: 0.01 }, 6.76).to(S, { hotOn: 0, duration: 0.17, ease: 'sine.inOut' }, 6.77)
+// заміна мусить скінчитися до 6.75: там зупиняються кнопка «Демо» й повзунок, інакше 3D-сторінка закриває живий документ
+T.to(S, { f: 8, duration: 0.4, ease: 'sine.inOut' }, 6.2)
+  .to(S, { lit: 0, duration: 0.2, ease: 'sine.inOut' }, 6.42)
+  .fromTo('#demoWin', { autoAlpha: 0, scale: 0.94, y: 60 }, { autoAlpha: 1, scale: 1, y: 0, duration: 0.2, ease: 'power2.out' }, 6.37)
+  .fromTo('#book', { opacity: 0 }, { opacity: 1, duration: 0.01 }, 6.62).to(S, { hotOn: 0, duration: 0.1, ease: 'sine.inOut' }, 6.63)
 head('.demo-head .split', 6.4, 6.98)
 // вікно Forma лишається перед вами, а глядачі його не бачать
 T.to('#demoWin', { autoAlpha: 0, y: -70, scale: 0.95, duration: 0.15, ease: 'power1.in' }, 6.98)
@@ -232,7 +233,7 @@ gsap.ticker.add(() => {
   if (n > 9) { if (C.paused() || C.reversed()) n > 10.7 ? C.progress(1).pause().timeScale(1) : C.play() } else if (n < 8.94 && C.progress() > 0) C.progress(0).pause()
   veil(n); if (n > 10.4 && n < 11.82) shine(t, dt, calm)
   world.adapt(ms)
-  gl.style.zIndex = (n > 2.77 && n < 3.05) || (n > 6.42 && n < 6.95) || (n > 8.6 && n < 9.38) ? 3 : 1 // над заголовком «Ця хвиля…»; над вікном: політ сторінки 8 і риски логотипа
+  gl.style.zIndex = (n > 2.77 && n < 3.05) || (n > 6.37 && n < 6.74) || (n > 8.6 && n < 9.38) ? 3 : 1 // над заголовком «Ця хвиля…»; над вікном: політ сторінки 8 і риски логотипа
   world.render(t, dt)
 })
 // зміна розміру вікна не переносить в інший розділ: позиція чекає, поки сторінка перерахується

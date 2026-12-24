@@ -5,7 +5,7 @@ import { viewCanvas, layout, PW, PH } from './pages.js'
 const $ = (s) => document.querySelector(s)
 export function initDemo() {
   const book = $('#book'), chips = $('#chips'), list = $('#matches'), input = $('#q')
-  let page = 8, busy = 0, res = () => Math.round(book.offsetWidth * Math.min(2, Math.max(1.25, devicePixelRatio)))
+  let page = 8, busy = 0, lit = 14, res = () => Math.round(book.offsetWidth * Math.min(2, Math.max(1.25, devicePixelRatio)))
   let cache = new Map(); const pic = (p) => { if (!cache.has(p)) cache.set(p, viewCanvas(p, res())); return cache.get(p) }
   const leaf = (p) => { const d = document.createElement('div'); d.className = 'leaf'; const cv = document.createElement('canvas'), s = pic(p); cv.width = s.width; cv.height = s.height; cv.getContext('2d').drawImage(s, 0, 0); d.append(cv); const sh = document.createElement('div'); sh.className = 'sh'; d.append(sh); d.dataset.p = p; return d }
   function mark(n, dur = 0.35, delay = 0) {
@@ -14,6 +14,7 @@ export function initDemo() {
   }
   // гортання: кілька аркушів летять один за одним
   function flip(to, n) {
+    lit = n || 0
     const id = ++busy; if (to === page) { gsap.killTweensOf(book.children); settle(to); if (n) mark(n); return }
     const dir = Math.sign(to - page), dist = Math.abs(to - page), cnt = Math.min(dist, 6), seq = []
     for (let k = 1; k <= cnt; k++) seq.push(k === cnt ? to : page + dir * Math.round(k * dist / cnt))
@@ -48,5 +49,5 @@ export function initDemo() {
   settle(8); mark(14, 0)
   // стартовий стан збігається з тим, що щойно показала 3D-сцена
   input.value = 'А чому ви вирішили використати саме цю модель?'; ask(input.value)
-  return { resize() { cache = new Map(); settle(page) } }
+  return { resize() { cache = new Map(); busy++; settle(page); if (lit) mark(lit, 0) } }
 }
