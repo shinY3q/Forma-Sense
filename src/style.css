@@ -47,7 +47,7 @@ section:last-child{margin-bottom:0}
 /* «Демо»: чорне скло з м'яким відблиском і рівною світлою рамкою */
 .btn.play{position:relative;isolation:isolate;gap:1.25rem;padding:0 1.55rem 0 1.75rem;border:1.5px solid transparent;font-weight:600;background:radial-gradient(75% 130% at 14% 0,#2c2c2e,transparent 72%) padding-box,linear-gradient(#050505,#050505) padding-box,linear-gradient(165deg,#d6d6d8,#98989b 45%,#a9a9ac) border-box}
 .btn.play:before{content:'';position:absolute;z-index:-1;inset:0;border-radius:calc(.85rem - 1.5px);background:radial-gradient(90% 150% at 20% 0,rgba(255,255,255,.18),transparent 75%);opacity:0;transition:opacity .35s}.btn.play:hover{color:#fff}.btn.play:hover:before{opacity:1}
-.btn.play .ic{width:1.15rem;height:1.15rem;fill:currentColor;stroke-width:4.5;transition:transform .45s cubic-bezier(.2,.8,.2,1)}.btn.play:hover .ic{transform:translateX(.18rem)}
+.btn.play .ic{width:1.15rem;height:1.15rem;fill:currentColor;stroke-width:4.5}
 .facts{position:absolute;left:var(--m);right:var(--m);bottom:0;height:5.6rem;border-top:1px solid var(--ln);display:flex;justify-content:space-between;align-items:center;padding:0 6.300rem;font-size:1.16rem;color:#e6e6e6}
 .facts li,.facts span{display:flex;gap:1.500rem;align-items:center}.facts .ic{width:1.8rem;height:1.8rem}
 
