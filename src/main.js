@@ -63,16 +63,17 @@ head('.voice-a .split', 0.86, 1.62)
 const words = new SplitText('#speech', { type: 'words' }).words
 show('#speech', 0.92, 0.1); T.to(words, { opacity: 1, duration: 0.05, stagger: 0.026 }, 1.02); hide('#speech', 1.62)
 show('.microw', 1.02); hide('.microw', 1.6)
-T.to(S.mic, { ry: 0.38, duration: 0.7, ease: 'sine.inOut' }, 1.15)
-  .to(S, { waveDim: 0, duration: 0.36, ease: 'sine.inOut' }, 1.54)
-  .to(S.mic, { ex: 1, s: 0.76, x: 0.75, y: -0.02, ry: 0.62, duration: 0.42, ease: 'power3.inOut' }, 1.62)
+// один безперервний поворот на весь епізод: два накладені твіни давали ривок на початку розкриття
+T.fromTo(S.mic, { ry: -0.42 }, { ry: 0.62, duration: 0.94, ease: 'sine.inOut', immediateRender: false }, 1.15)
+  .to(S, { waveDim: 0, duration: 0.36, ease: 'sine.inOut' }, 1.48)
+  .to(S.mic, { ex: 1, s: 0.76, x: 0.75, y: -0.02, duration: 0.58, ease: 'sine.inOut' }, 1.5)
 head('.voice-b .split', 1.84, 2.36); show('.voice-b .lead', 1.94); hide('.voice-b .lead', 2.34)
 const tags = $$('.tag'); T.set('.tags', { autoAlpha: 1 }, 1.8)
 tags.forEach((t, i) => {
   T.fromTo($('i', t), { scaleX: 0 }, { scaleX: 1, duration: 0.1, ease: 'power2.out' }, 1.9 + i * 0.06).fromTo($('p', t), { autoAlpha: 0, x: -20 }, { autoAlpha: 1, x: 0, duration: 0.1, ease: 'power2.out' }, 1.94 + i * 0.06)
     .to(t, { autoAlpha: 0, duration: 0.08 }, 2.32 + i * 0.02)
 })
-T.to(S.mic, { ex: 0, duration: 0.24, ease: 'power3.in' }, 2.36)
+T.to(S.mic, { ex: 0, duration: 0.34, ease: 'sine.inOut' }, 2.34)
   .to(S.mic, { y: -6.8, ry: 2.6, duration: 0.36, ease: 'power2.in' }, 2.46).set(S.mic, { on: 0 }, 2.84)
   .to(S, { waveDim: 1, clear: 0, duration: 0.2 }, 2.4)
 // хвиля обертається і стає сторінками
