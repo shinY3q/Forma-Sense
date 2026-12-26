@@ -21,6 +21,8 @@ const rate = () => {
 // ---------- рух у кадрі: усе, чого не видно, стоїть
 const wave = createWave($('#mWave')), eq = createEq($('#mEq')), seen = new Set(); let sheet
 const quiet = () => document.hidden || !!sheet?.name
+// кадр лежить під відео, тому картинку видно одразу, а відео проступає, щойно справді пішло
+for (const v of $$('.m-film video')) v.addEventListener('playing', () => { const on = () => v.classList.add('live'); v.requestVideoFrameCallback ? v.requestVideoFrameCallback(on) : setTimeout(on, 120) })
 const film = (v) => { if (!v || calm.matches || navigator.connection?.saveData) return; if (!v.src) v.src = `./media/${v.dataset.film}.mp4`; v.play().catch(() => {}) } // без автовідтворення лишається перший кадр
 const sync = () => {
   const q = quiet(); wave?.run(!q && seen.has('mScene')); eq.run(!document.hidden && sheet?.name === 'voice')
@@ -31,6 +33,14 @@ const kept = keepPlace('fs-place-m', () => ({ y: scrollY, step: steps.cur }))
 const steps = createSteps(() => { if (sheet) sync() }, kept?.step)
 const io = new IntersectionObserver((l) => { for (const e of l) e.isIntersecting ? seen.add(e.target.id) : seen.delete(e.target.id); sync() })
 document.addEventListener('visibilitychange', sync)
+// відео кроків завантажуються, коли розділ уже близько, а не після натискання вкладки; перший екран вони не затримують: чекаємо на перший рух
+let warm = false
+const near = new IntersectionObserver((l) => {
+  if (warm || !l.some((e) => e.isIntersecting)) return; warm = true; near.disconnect()
+  for (const i of $$('.m-film img')) i.decode?.().catch(() => {})
+  if (!calm.matches && !navigator.connection?.saveData) for (const v of $$('.m-film video')) if (!v.src) { v.preload = 'auto'; v.src = `./media/${v.dataset.film}.mp4`; v.load() }
+}, { rootMargin: '90% 0px' })
+for (const e of ['scroll', 'pointerdown']) addEventListener(e, () => near.observe($('#mTrack')), { passive: true, once: true })
 
 // ---------- тарифи
 const form = $('#mPlans'); let plan = restorePlan(), viewed = false
